@@ -443,12 +443,14 @@ app.post('/api/tts', async (req, res) => {
   }
 });
 
-const distPath = path.resolve(__dirname, '../dist');
-if (fs.existsSync(distPath)) {
-  app.use(express.static(distPath));
-  app.get('/{*splat}', (_req, res) => {
-    res.sendFile(path.join(distPath, 'index.html'));
-  });
+if (!process.env.VERCEL) {
+  const distPath = path.resolve(__dirname, '../dist');
+  if (fs.existsSync(distPath)) {
+    app.use(express.static(distPath));
+    app.get('/{*splat}', (_req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
 }
 
 const HTTPS_PORT = Number(process.env.HTTPS_PORT || 3443);
@@ -503,14 +505,18 @@ async function startHttpsCompanionServer() {
   }
 }
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Eye Connect (Gemini-only) server running on http://localhost:${PORT}`);
-  try {
-    const envKey = resolveApiKey();
-    void prewarmTtsVoice(envKey, 'gujarat-regional');
-  } catch {
-    // Key may be supplied via UI header instead of .env
-  }
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Eye Connect (Gemini-only) server running on http://localhost:${PORT}`);
+    try {
+      const envKey = resolveApiKey();
+      void prewarmTtsVoice(envKey, 'gujarat-regional');
+    } catch {
+      // Key may be supplied via UI header instead of .env
+    }
+  });
 
-void startHttpsCompanionServer();
+  void startHttpsCompanionServer();
+}
+
+export default app;
