@@ -1,0 +1,154 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  html,
+  body {
+    min-height: 100%;
+    background: var(--bg-aurora);
+    background-attachment: fixed;
+    color: var(--text-primary);
+    font-family: 'Plus Jakarta Sans', 'Noto Sans Gujarati', system-ui, -apple-system, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Space Grotesk', 'Plus Jakarta Sans', 'Noto Sans Gujarati', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.aurora-canvas {
+  background: var(--bg-aurora);
+}
+
+.glass-panel {
+  background: var(--surface-glass);
+  border: 1px solid var(--border-glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+  box-shadow: var(--shadow-glass);
+}
+
+.glass-panel-strong {
+  background: var(--surface-glass-strong);
+  border: 1px solid var(--border-glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+  box-shadow: var(--shadow-glass);
+}
+
+.glass-bento {
+  background: var(--surface-glass);
+  border: 1px solid var(--border-glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+  box-shadow: var(--shadow-glass);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.glass-bento:hover {
+  transform: translateY(-2px);
+  border-color: rgba(99, 102, 241, 0.45);
+}
+
+.genz-gradient-btn {
+  background: var(--pill-gradient);
+  color: #ffffff;
+  box-shadow: 0 10px 28px -8px rgba(99, 102, 241, 0.55);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), filter 0.18s ease;
+}
+
+.genz-gradient-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.genz-gradient-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.safe-area-pt {
+  padding-top: var(--safe-top);
+}
+
+.safe-area-pb {
+  padding-bottom: max(0.75rem, var(--safe-bottom));
+}
+
+@keyframes msgEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.msg-enter {
+  animation: msgEnter 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes orbBreathe {
+  0%,
+  100% {
+    box-shadow: var(--orb-idle-glow);
+  }
+  50% {
+    box-shadow: 0 0 46px rgba(124, 58, 237, 0.6), 0 0 88px rgba(6, 182, 212, 0.34);
+  }
+}
+
+@keyframes orbSpinHalo {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes voiceLevel {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.voice-bar {
+  animation: voiceLevel 0.78s ease-in-out infinite;
+}
+
+.orb-idle-breathe {
+  animation: orbBreathe 3.2s ease-in-out infinite;
+}
+
+.orb-thinking-ring {
+  animation: orbSpinHalo 1.25s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
