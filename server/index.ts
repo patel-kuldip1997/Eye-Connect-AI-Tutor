@@ -36,6 +36,11 @@ import {
   transcribeAudioChunk,
   TTS_MODEL,
 } from './gemini.js';
+import {
+  getTelegramStatus,
+  handleTelegramSetupWebhook,
+  handleTelegramWebhookEvent,
+} from './telegram.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -67,6 +72,13 @@ app.get('/api/health', (req, res) => {
     },
   });
 });
+
+app.get('/api/telegram/status', (_req, res) => {
+  res.json(getTelegramStatus());
+});
+
+app.post('/api/telegram/setup', handleTelegramSetupWebhook);
+app.post('/api/telegram/webhook', handleTelegramWebhookEvent);
 
 app.get('/api/curriculum', (_req, res) => {
   res.json({

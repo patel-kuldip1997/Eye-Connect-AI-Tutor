@@ -109,6 +109,14 @@ export function App() {
   );
   const [showKeyModal, setShowKeyModal] = useState<boolean>(false);
   const [draftKey, setDraftKey] = useState('');
+  const [telegramStatus, setTelegramStatus] = useState<{
+    configured: boolean;
+    hasBotToken: boolean;
+    hasWebhookSecret: boolean;
+    hasGeminiKey: boolean;
+  } | null>(null);
+  const [telegramSetupMsg, setTelegramSetupMsg] = useState<string | null>(null);
+  const [telegramSetupBusy, setTelegramSetupBusy] = useState(false);
   const [activeScenario, setActiveScenario] = useState<{
     title: string;
     context: string;
@@ -144,6 +152,15 @@ export function App() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(progress));
   }, [progress]);
+
+  useEffect(() => {
+    if (!showKeyModal) return;
+    setTelegramSetupMsg(null);
+    fetch('/api/telegram/status')
+      .then((r) => r.json())
+      .then((d) => setTelegramStatus(d))
+      .catch(() => setTelegramStatus(null));
+  }, [showKeyModal]);
 
   useEffect(() => {
     fetch('/api/health')
@@ -932,6 +949,83 @@ export function App() {
               placeholder="Paste API key..."
               className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-2 dark:border-slate-800 dark:bg-slate-950/60">
+              <div className="flex items-center justify-between font-semibold text-slate-800 dark:text-slate-200">
+                <span>Telegram Bot (Sophia • 100% Free)</span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    telegramStatus?.configured
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  {telegramStatus?.configured ? 'Ready' : 'Setup Needed'}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-600 dark:text-slate-400 break-all">
+                Webhook URL:{' '}
+                <code className="rounded bg-slate-200/70 px-1 py-0.5 text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+                  {typeof window !== 'undefined'
+                    ? `${window.location.origin}/api/telegram/webhook`
+                    : '/api/telegram/webhook'}
+                </code>
+              </div>
+              {telegramStatus && !telegramStatus.configured && (
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Missing env vars:{' '}
+                  {[
+                    !telegramStatus.hasGeminiKey && 'GEMINI_API_KEY',
+                    !telegramStatus.hasBotToken && 'TELEGRAM_BOT_TOKEN',
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </div>
+              )}
+              {telegramStatus?.configured && (
+                <div className="flex items-center gap-2 pt-0.5">
+                  <button
+                    type="button"
+                    disabled={telegramSetupBusy}
+                    onClick={async () => {
+                      setTelegramSetupBusy(true);
+                      setTelegramSetupMsg(null);
+                      try {
+                        const res = await fetch('/api/telegram/setup', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            webhookUrl: `${window.location.origin}/api/telegram/webhook`,
+                          }),
+                        });
+                        const data = (await res.json()) as {
+                          ok?: boolean;
+                          error?: string;
+                          bot?: { username?: string };
+                        };
+                        if (!res.ok) {
+                          setTelegramSetupMsg(data.error || 'Webhook registration failed');
+                        } else {
+                          const uname = data.bot?.username ? `@${data.bot.username}` : 'your bot';
+                          setTelegramSetupMsg(`Connected to ${uname}! Message it on Telegram.`);
+                        }
+                      } catch {
+                        setTelegramSetupMsg('Could not reach /api/telegram/setup');
+                      } finally {
+                        setTelegramSetupBusy(false);
+                      }
+                    }}
+                    className="rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-sky-700 disabled:opacity-60"
+                  >
+                    {telegramSetupBusy ? 'Connecting...' : 'Connect Telegram Webhook'}
+                  </button>
+                </div>
+              )}
+              {telegramSetupMsg && (
+                <div className="text-[11px] font-medium text-sky-700 dark:text-sky-300">
+                  {telegramSetupMsg}
+                </div>
+              )}
+            </div>
             <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"

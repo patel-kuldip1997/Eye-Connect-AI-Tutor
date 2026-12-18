@@ -256,22 +256,34 @@ export async function runTutorChatTurn(params: {
     ],
   };
 
-  const interaction = await client.interactions.create({
-    model: FAST_TEXT_MODEL,
-    input: inputParts,
-    system_instruction: systemInstruction,
-    generation_config: {
-      thinking_level: 'minimal',
-    },
-    ...(params.previousInteractionId
-      ? { previous_interaction_id: params.previousInteractionId }
-      : {}),
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema,
-    },
-  });
+  const createInteraction = (usePrevId: boolean) =>
+    client.interactions.create({
+      model: FAST_TEXT_MODEL,
+      input: inputParts,
+      system_instruction: systemInstruction,
+      generation_config: {
+        thinking_level: 'minimal',
+      },
+      ...(usePrevId && params.previousInteractionId
+        ? { previous_interaction_id: params.previousInteractionId }
+        : {}),
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema,
+      },
+    });
+
+  let interaction;
+  try {
+    interaction = await createInteraction(Boolean(params.previousInteractionId));
+  } catch (err) {
+    if (params.previousInteractionId) {
+      interaction = await createInteraction(false);
+    } else {
+      throw err;
+    }
+  }
 
   const parsed = parseJsonOutput<Omit<TutorTurnResult, 'interactionId'>>(interaction.output_text);
   return {
