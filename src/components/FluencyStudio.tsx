@@ -240,18 +240,18 @@ export function FluencyStudio({
   const currentTranslation = activeLesson.translations[transIdx];
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+    <div className="space-y-5 min-w-0 w-full">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="min-w-0 w-full overflow-hidden lg:col-span-2 rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 sm:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
               Basic to Advance Daily Path
             </h2>
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span className="shrink-0 whitespace-nowrap text-xs font-medium text-slate-500 dark:text-slate-400">
               {completedIds.length}/{lessons.length} Completed
             </span>
           </div>
-          <div className="flex gap-2.5 overflow-x-auto pb-1">
+          <div className="flex w-full max-w-full gap-2.5 overflow-x-auto pb-2">
             {lessons.map((l) => {
               const isSelected = l.id === activeLesson.id;
               const isDone = completedIds.includes(l.id);
@@ -261,7 +261,7 @@ export function FluencyStudio({
                 <button
                   key={l.id}
                   onClick={() => resetLessonProgress(l.id)}
-                  className={`shrink-0 rounded-lg border px-3.5 py-2.5 text-left transition ${
+                  className={`shrink-0 rounded-xl border px-3.5 py-2.5 text-left transition ${
                     isSelected
                       ? 'border-indigo-600 bg-indigo-50 text-indigo-900 dark:border-indigo-400 dark:bg-indigo-500/15 dark:text-white'
                       : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-white'
@@ -278,7 +278,7 @@ export function FluencyStudio({
                       )}
                     </div>
                   </div>
-                  <div className="mt-0.5 max-w-[175px] truncate text-xs font-medium">{l.title}</div>
+                  <div className="mt-0.5 max-w-[165px] truncate text-xs font-medium">{l.title}</div>
                 </button>
               );
             })}
@@ -287,7 +287,7 @@ export function FluencyStudio({
 
         <form
           onSubmit={handleGenerateCustomLesson}
-          className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-5"
+          className="min-w-0 w-full rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-4 sm:p-5"
         >
           <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
             <Plus className="h-3.5 w-3.5" />
@@ -296,17 +296,17 @@ export function FluencyStudio({
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             Create a 5-step lesson on any real-world topic you want to practice.
           </p>
-          <div className="mt-3 flex gap-2">
+          <div className="mt-3 flex gap-2 min-w-0">
             <input
               value={customTopic}
               onChange={(e) => setCustomTopic(e.target.value)}
               placeholder="e.g., Doctor visit, Market, Interview"
-              className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
             <button
               type="submit"
               disabled={generating || !customTopic.trim()}
-              className="rounded-lg bg-indigo-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
+              className="shrink-0 rounded-xl bg-indigo-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
             >
               {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Build'}
             </button>

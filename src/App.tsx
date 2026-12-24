@@ -264,6 +264,7 @@ export function App() {
     }
     setTab(id);
     setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function toggleTheme() {
@@ -276,12 +277,16 @@ export function App() {
         tab={tab}
         sidebarOpen={sidebarOpen}
         mobileMenuOpen={mobileMenuOpen}
+        motherTongue={motherTongue}
+        level={level}
         minutesToday={progress.minutesToday}
         streakDays={progress.streakDays}
         xp={progress.xp}
         avgFluency={avgFluency}
         mistakeCount={progress.mistakes.length}
         onSelectTab={selectTab}
+        onChangeMotherTongue={setMotherTongue}
+        onChangeLevel={setLevel}
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
@@ -307,7 +312,7 @@ export function App() {
           }}
         />
 
-        <main className="flex-1 p-3 pb-24 sm:p-5 sm:pb-24 lg:p-6 lg:pb-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 min-w-0 p-3 pb-28 sm:p-5 sm:pb-28 lg:p-6 lg:pb-8 max-w-7xl w-full mx-auto">
           {!keyReady && (
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/12 px-4 py-3 text-sm text-amber-900 dark:text-amber-100">
               <div>

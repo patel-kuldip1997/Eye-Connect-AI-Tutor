@@ -19,7 +19,8 @@ export function MobileDock({ tab, onSelectTab, onOpenMore }: Props) {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed bottom-2.5 inset-x-3 z-30 grid grid-cols-5 items-center rounded-3xl glass-panel-strong p-1.5 lg:hidden shadow-2xl border border-white/30 dark:border-white/15"
+      className="fixed bottom-2 inset-x-2.5 z-30 grid grid-cols-5 items-center rounded-3xl bg-[var(--surface-elevated)]/95 backdrop-blur-2xl p-1.5 lg:hidden shadow-2xl border border-[var(--border-subtle)]"
+      style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom, 0px))' }}
     >
       {dockItems.map((item) => {
         const Icon = item.icon;

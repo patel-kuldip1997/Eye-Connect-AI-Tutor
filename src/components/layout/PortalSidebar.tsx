@@ -9,6 +9,7 @@ import {
   Target,
   X,
 } from 'lucide-react';
+import type { MotherTongue, ProficiencyLevel } from '../../types';
 import { BrandMark } from '../ui/BrandMark';
 import { PORTAL_NAV_ITEMS, TELEGRAM_BOT_URL, type PortalTab } from './types';
 
@@ -16,12 +17,16 @@ interface Props {
   tab: PortalTab;
   sidebarOpen: boolean;
   mobileMenuOpen: boolean;
+  motherTongue: MotherTongue;
+  level: ProficiencyLevel;
   minutesToday: number;
   streakDays: number;
   xp: number;
   avgFluency: number;
   mistakeCount: number;
   onSelectTab: (tab: PortalTab) => void;
+  onChangeMotherTongue: (m: MotherTongue) => void;
+  onChangeLevel: (l: ProficiencyLevel) => void;
   onToggleSidebar: () => void;
   onCloseMobile: () => void;
 }
@@ -32,12 +37,16 @@ export function PortalSidebar({
   tab,
   sidebarOpen,
   mobileMenuOpen,
+  motherTongue,
+  level,
   minutesToday,
   streakDays,
   xp,
   avgFluency,
   mistakeCount,
   onSelectTab,
+  onChangeMotherTongue,
+  onChangeLevel,
   onToggleSidebar,
   onCloseMobile,
 }: Props) {
@@ -62,8 +71,8 @@ export function PortalSidebar({
       </AnimatePresence>
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex flex-col glass-panel border-y-0 border-l-0 transition-[width,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:sticky lg:top-0 lg:h-screen ${
-          mobileMenuOpen ? 'translate-x-0 w-72' : '-translate-x-full lg:translate-x-0'
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col h-[100dvh] bg-[var(--surface-elevated)]/96 lg:bg-[var(--surface-glass)] backdrop-blur-2xl border-r border-[var(--border-subtle)] transition-[width,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:sticky lg:top-0 lg:h-screen ${
+          mobileMenuOpen ? 'translate-x-0 w-72 shadow-2xl' : '-translate-x-full lg:translate-x-0'
         } ${sidebarOpen ? 'lg:w-64' : 'lg:w-[78px]'}`}
       >
         {/* Brand Header */}
@@ -177,6 +186,30 @@ export function PortalSidebar({
 
         {/* Bottom Progress & Telegram Cards */}
         <div className={`p-3 space-y-2.5 shrink-0 ${!sidebarOpen ? 'lg:hidden' : ''}`}>
+          {/* Mobile Language & Level Pickers */}
+          <div className="sm:hidden grid grid-cols-2 gap-2">
+            <select
+              value={motherTongue}
+              onChange={(e) => onChangeMotherTongue(e.target.value as MotherTongue)}
+              className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-glass-strong)] px-2 text-xs font-semibold text-[var(--text-primary)]"
+              aria-label="Explanation Language"
+            >
+              <option value="gujarati">ગુજરાતી + EN</option>
+              <option value="hindi">हिन्दी + EN</option>
+              <option value="english">English Only</option>
+            </select>
+            <select
+              value={level}
+              onChange={(e) => onChangeLevel(e.target.value as ProficiencyLevel)}
+              className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-glass-strong)] px-2 text-xs font-semibold text-[var(--text-primary)]"
+              aria-label="Proficiency Level"
+            >
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Workplace Pro">Pro</option>
+            </select>
+          </div>
+
           {/* Telegram Quick Card */}
           <a
             href={TELEGRAM_BOT_URL}

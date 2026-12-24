@@ -47,7 +47,7 @@ export function PortalHeader({
   const current = PORTAL_NAV_ITEMS.find((n) => n.id === tab) || PORTAL_NAV_ITEMS[0];
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 glass-panel border-x-0 border-t-0 px-3 sm:px-5 lg:px-6 shrink-0">
+    <header className="sticky top-0 z-30 flex h-14 sm:h-16 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface-elevated)]/92 backdrop-blur-2xl px-3 sm:px-5 lg:px-6 shrink-0 shadow-sm">
       {/* Left: Drawer button + Title + Subtitle */}
       <div className="flex items-center gap-2.5 min-w-0">
         <button
@@ -71,7 +71,7 @@ export function PortalHeader({
         )}
 
         <div className="min-w-0">
-          <div className="font-display text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] truncate leading-tight">
+          <div className="font-display text-[15px] sm:text-base font-bold tracking-tight text-[var(--text-primary)] truncate leading-tight">
             {current.label}
           </div>
           <div className="hidden sm:block text-[11px] text-[var(--text-muted)] truncate">
@@ -82,7 +82,7 @@ export function PortalHeader({
 
       {/* Right: Clean Single-Row Utility Controls */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <div className="relative shrink-0">
+        <div className="relative hidden sm:block shrink-0">
           <select
             value={motherTongue}
             onChange={(e) => onChangeMotherTongue(e.target.value as MotherTongue)}

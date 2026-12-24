@@ -86,30 +86,30 @@ export function DashboardOverview({
 
   const stats = [
     {
-      label: 'Daily Streak',
+      label: 'Streak',
       value: `${progress.streakDays}d`,
-      hint: 'Keep going daily',
+      hint: 'Daily streak',
       icon: Flame,
       tone: 'from-amber-500/20 to-orange-500/20 text-amber-600 dark:text-amber-300 border-amber-400/30',
     },
     {
       label: 'Total XP',
       value: `${progress.xp}`,
-      hint: 'Earned practicing',
+      hint: 'Practice XP',
       icon: Award,
       tone: 'from-indigo-500/20 to-violet-500/20 text-indigo-600 dark:text-indigo-300 border-indigo-400/30',
     },
     {
-      label: 'Avg Fluency',
+      label: 'Fluency',
       value: `${avgFluency}`,
-      hint: 'Out of 100 score',
+      hint: 'Avg / 100',
       icon: TrendingUp,
       tone: 'from-emerald-500/20 to-teal-500/20 text-emerald-600 dark:text-emerald-300 border-emerald-400/30',
     },
     {
-      label: 'Course Days',
+      label: 'Course',
       value: `${completedCount}/${totalLessons}`,
-      hint: 'Zero to Advance',
+      hint: 'Zero → Pro',
       icon: BookOpen,
       tone: 'from-cyan-500/20 to-sky-500/20 text-cyan-600 dark:text-cyan-300 border-cyan-400/30',
     },
@@ -245,23 +245,23 @@ export function DashboardOverview({
           return (
             <div
               key={s.label}
-              className="glass-bento rounded-2xl p-4 sm:p-5 flex items-start justify-between gap-3"
+              className="min-w-0 glass-bento rounded-2xl p-3.5 sm:p-5 flex items-start justify-between gap-2 sm:gap-3"
             >
               <div className="min-w-0">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap">
                   {s.label}
                 </div>
                 <div className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tabular-nums text-[var(--text-primary)] leading-none">
                   {s.value}
                 </div>
-                <div className="mt-1.5 text-[11px] font-medium text-[var(--text-muted)] truncate">
+                <div className="mt-1.5 text-[11px] font-medium text-[var(--text-muted)] whitespace-nowrap">
                   {s.hint}
                 </div>
               </div>
               <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br border ${s.tone}`}
+                className={`flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-gradient-to-br border ${s.tone}`}
               >
-                <Icon className="h-4.5 w-4.5" />
+                <Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
               </div>
             </div>
           );
@@ -270,7 +270,7 @@ export function DashboardOverview({
 
       {/* 10-Day Zero-to-Advance Visual Roadmap Strip */}
       {lessons.length > 0 && (
-        <motion.section variants={itemVariants} className="glass-panel rounded-3xl p-5 space-y-3.5">
+        <motion.section variants={itemVariants} className="min-w-0 w-full overflow-hidden glass-panel rounded-3xl p-4 sm:p-5 space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
@@ -358,7 +358,7 @@ export function DashboardOverview({
                 Your recent speaking session scores out of 100
               </p>
             </div>
-            <span className="rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-bold tabular-nums text-[var(--ok-text)]">
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-bold tabular-nums text-[var(--ok-text)]">
               Avg {avgFluency}/100
             </span>
           </div>
