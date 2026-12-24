@@ -29,15 +29,30 @@ const WEB_SEARCH_INTENT_REGEX =
   /\b(search|google|latest|today|current|currently|news|weather|temperature|forecast|price|cost|rate|stock|crypto|bitcoin|score|match|live|who is|who was|what is|what are|when is|when did|where is|how much|how many|capital of|president|prime minister|ceo|meaning of|history of|explain|compare|difference between|best|top \d+|2024|2025|2026|2027|aaje|samachar|bhav|kon chhe|shu chhe|ketla|kya chhe|tarikh)\b|[\u0A80-\u0AFF]*(સમાચાર|હવામાન|ભાવ|આજ|કોણ|ક્યારે|ક્યાં|કેટલા|માહિતી|શોધ|ગૂગલ)/i;
 
 /**
- * Enables live Google Search grounding only when the user's message benefits
- * from real-world/current knowledge, keeping casual English chat ultra-fast.
+ * Enables live Google Search grounding only when the user's text explicitly
+ * asks for real-world/current knowledge, keeping voice & casual English chat ultra-fast.
  */
-export function shouldUseWebSearch(message?: string, hasAudio?: boolean): boolean {
-  if (!message && hasAudio) return true;
+export function shouldUseWebSearch(message?: string): boolean {
   if (!message) return false;
   const trimmed = message.trim();
   if (!trimmed) return false;
   return WEB_SEARCH_INTENT_REGEX.test(trimmed);
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
 }
 
 function getOrderedHealthyModels(models: readonly string[]): string[] {
@@ -57,7 +72,7 @@ function getOrderedHealthyModels(models: readonly string[]): string[] {
 
 function isRetryableModelError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err || '');
-  return /\b(429|500|502|503|504|404)\b|high demand|overloaded|unavailable|temporarily|resource_exhausted|quota|not found/i.test(
+  return /\b(429|500|502|503|504|404)\b|high demand|overloaded|unavailable|temporarily|resource_exhausted|quota|not found|timed out/i.test(
     msg,
   );
 }
@@ -345,27 +360,31 @@ export async function runTutorChatTurn(params: {
     ],
   };
 
-  const needsSearch = shouldUseWebSearch(params.message, Boolean(params.audioBase64));
+  const needsSearch = shouldUseWebSearch(params.message);
   const candidateModels = needsSearch ? TEXT_MODEL_FALLBACKS : FAST_MODEL_FALLBACKS;
 
   const createInteraction = (model: string, usePrevId: boolean, useSearch: boolean) =>
-    client.interactions.create({
-      model,
-      input: inputParts,
-      system_instruction: systemInstruction,
-      ...(useSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
-      generation_config: {
-        thinking_level: 'minimal',
-      },
-      ...(usePrevId && params.previousInteractionId
-        ? { previous_interaction_id: params.previousInteractionId }
-        : {}),
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema,
-      },
-    });
+    withTimeout(
+      client.interactions.create({
+        model,
+        input: inputParts,
+        system_instruction: systemInstruction,
+        ...(useSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
+        generation_config: {
+          thinking_level: 'minimal',
+        },
+        ...(usePrevId && params.previousInteractionId
+          ? { previous_interaction_id: params.previousInteractionId }
+          : {}),
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema,
+        },
+      }),
+      useSearch ? 12_000 : 10_000,
+      `Gemini ${model}`,
+    );
 
   const interaction = await withModelFallback(candidateModels, async (model) => {
     try {
@@ -1295,23 +1314,27 @@ ${langRule}`;
     });
   }
 
-  const needsSearch = shouldUseWebSearch(params.message, Boolean(params.audioBase64));
+  const needsSearch = shouldUseWebSearch(params.message);
   const candidateModels = needsSearch ? TEXT_MODEL_FALLBACKS : FAST_MODEL_FALLBACKS;
 
   const createStream = (model: string, usePrevId: boolean, useSearch: boolean) =>
-    client.interactions.create({
-      model,
-      input: inputParts,
-      system_instruction: systemInstruction,
-      ...(useSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
-      generation_config: {
-        thinking_level: 'minimal',
-      },
-      ...(usePrevId && params.previousInteractionId
-        ? { previous_interaction_id: params.previousInteractionId }
-        : {}),
-      stream: true,
-    });
+    withTimeout(
+      client.interactions.create({
+        model,
+        input: inputParts,
+        system_instruction: systemInstruction,
+        ...(useSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
+        generation_config: {
+          thinking_level: 'minimal',
+        },
+        ...(usePrevId && params.previousInteractionId
+          ? { previous_interaction_id: params.previousInteractionId }
+          : {}),
+        stream: true,
+      }),
+      useSearch ? 10_000 : 8_000,
+      `Gemini stream ${model}`,
+    );
 
   const stream = await withModelFallback(
     candidateModels,
@@ -1327,7 +1350,7 @@ ${langRule}`;
             throw firstErr;
           }
         }
-        if (needsSearch && !isRetryableModelError(firstErr) && !params.signal?.aborted) {
+        if (needsSearch && !params.signal?.aborted) {
           return await createStream(model, false, false);
         }
         throw firstErr;
