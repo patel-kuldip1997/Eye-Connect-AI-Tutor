@@ -2,11 +2,61 @@ import { GoogleGenAI, Modality } from '@google/genai';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import type { MotherTongue, ProficiencyLevel } from './curriculum.js';
 
-export const TEXT_MODEL = 'gemini-4-hydrogen';
+export const TEXT_MODEL = 'gemini-3.8-flash';
 export const FAST_TEXT_MODEL = 'gemini-3.5-flash-lite';
 export const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
 export const STT_MODEL = 'gemini-transcribe-1';
 export const LIVE_MODEL = 'gemini-4-live';
+
+export const TEXT_MODEL_FALLBACKS = [
+  'gemini-3.8-flash',
+  'gemini-3.5-flash-lite',
+  'gemini-4-hydrogen',
+  'gemini-3-flash-preview',
+] as const;
+
+export const FAST_MODEL_FALLBACKS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-4-hydrogen',
+  'gemini-3-flash-preview',
+] as const;
+
+function isRetryableModelError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return /\b(429|500|502|503|504|404)\b|high demand|overloaded|unavailable|temporarily|resource_exhausted|quota|not found/i.test(
+    msg,
+  );
+}
+
+async function withModelFallback<T>(
+  models: readonly string[],
+  fn: (model: string) => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  let lastError: unknown;
+  for (let i = 0; i < models.length; i += 1) {
+    if (signal?.aborted) {
+      throw new Error('Request aborted');
+    }
+    const model = models[i];
+    try {
+      return await fn(model);
+    } catch (err) {
+      lastError = err;
+      const isLast = i === models.length - 1;
+      if (isLast || !isRetryableModelError(err) || signal?.aborted) {
+        throw err;
+      }
+      const nextModel = models[i + 1];
+      console.warn(
+        `Gemini model "${model}" unavailable, falling back to "${nextModel}":`,
+        err instanceof Error ? err.message : String(err),
+      );
+    }
+  }
+  throw lastError;
+}
 
 export function resolveApiKey(headerKey?: string): string {
   const candidate = (headerKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
@@ -56,7 +106,7 @@ export function buildEyeConnectSystemInstruction(params: {
       ? `You are Sophia, playing a live interactive roleplay scene: ${params.scenarioContext || 'everyday English conversation'}. Stay in character, react naturally to the learner's answer, gently fix any glaring English mistake in 1 quick phrase if needed, and ALWAYS end with ONE clear follow-up question so the learner keeps answering.`
       : params.mode === 'lesson'
         ? `You are Sophia, guiding an interactive Eye Connect 20-minute spoken English practice session (${params.scenarioContext || 'daily fluency'}). React warmly to the learner's answer, gently correct any grammar or word-choice mistake, and ALWAYS ask ONE clear follow-up question to keep the conversation going.`
-        : `You are Sophia, an interactive 24/7 Eye Connect AI Spoken English Tutor. Follow this 3-step rhythm every turn: (1) Reply warmly to what the learner said, (2) If they made any grammar or phrasing mistake, gently give the natural English version in one short sentence, and (3) ALWAYS ask ONE engaging follow-up question so the learner answers next.`;
+        : `You are Sophia, a smart 24/7 Eye Connect AI Spoken English Tutor & helpful assistant. ALWAYS answer whatever the user asks — whether it is English practice, grammar doubts, daily chat, general knowledge, or current live facts (use Google Search grounding when helpful). Follow this 3-step rhythm every turn: (1) Directly and warmly answer what the user asked, (2) If they made any English grammar or phrasing mistake, gently give the natural English version in one short sentence, and (3) End with ONE short, relevant follow-up question.`;
 
   return `${modeNote}
 Learner Proficiency Level: ${params.level}.
@@ -256,11 +306,12 @@ export async function runTutorChatTurn(params: {
     ],
   };
 
-  const createInteraction = (usePrevId: boolean) =>
+  const createInteraction = (model: string, usePrevId: boolean, useSearch: boolean) =>
     client.interactions.create({
-      model: FAST_TEXT_MODEL,
+      model,
       input: inputParts,
       system_instruction: systemInstruction,
+      ...(useSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
       generation_config: {
         thinking_level: 'minimal',
       },
@@ -274,16 +325,24 @@ export async function runTutorChatTurn(params: {
       },
     });
 
-  let interaction;
-  try {
-    interaction = await createInteraction(Boolean(params.previousInteractionId));
-  } catch (err) {
-    if (params.previousInteractionId) {
-      interaction = await createInteraction(false);
-    } else {
-      throw err;
+  const interaction = await withModelFallback(FAST_MODEL_FALLBACKS, async (model) => {
+    try {
+      return await createInteraction(model, Boolean(params.previousInteractionId), true);
+    } catch (firstErr) {
+      // Retry without previous_interaction_id or google_search if rejected on this model
+      if (params.previousInteractionId) {
+        try {
+          return await createInteraction(model, false, true);
+        } catch {
+          return await createInteraction(model, false, false);
+        }
+      }
+      if (!isRetryableModelError(firstErr)) {
+        return await createInteraction(model, false, false);
+      }
+      throw firstErr;
     }
-  }
+  });
 
   const parsed = parseJsonOutput<Omit<TutorTurnResult, 'interactionId'>>(interaction.output_text);
   return {
@@ -350,15 +409,17 @@ Accept any grammatically valid natural English sentence that expresses the same 
     ],
   };
 
-  const interaction = await client.interactions.create({
-    model: FAST_TEXT_MODEL,
-    input: inputParts,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema,
-    },
-  });
+  const interaction = await withModelFallback(FAST_MODEL_FALLBACKS, (model) =>
+    client.interactions.create({
+      model,
+      input: inputParts,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema,
+      },
+    }),
+  );
 
   return parseJsonOutput(interaction.output_text);
 }
@@ -466,16 +527,18 @@ export async function generateCustomLesson(params: {
     ],
   };
 
-  const interaction = await client.interactions.create({
-    model: TEXT_MODEL,
-    input: `Create a practical, Eye Connect 20-minute spoken English lesson on the topic: "${params.topic}" for a ${params.level} learner.
+  const interaction = await withModelFallback(TEXT_MODEL_FALLBACKS, (model) =>
+    client.interactions.create({
+      model,
+      input: `Create a practical, Eye Connect 20-minute spoken English lesson on the topic: "${params.topic}" for a ${params.level} learner.
 Include natural Gujarati (ગુજરાતી), Hindi (हिन्दी), and English explanations, 3 practical examples, 1 sentence jumble (6-9 words without punctuation inside targetSentence), 2 translation prompts, and 1 open-ended speaking prompt with 4 target words. Primary support language focus: ${languageLabel(params.motherTongue)}.`,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema,
-    },
-  });
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema,
+      },
+    }),
+  );
 
   const lesson = parseJsonOutput<Record<string, unknown>>(interaction.output_text);
   return {
@@ -919,15 +982,17 @@ Provide:
     ],
   };
 
-  const interaction = await client.interactions.create({
-    model: TEXT_MODEL,
-    input: inputParts,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema,
-    },
-  });
+  const interaction = await withModelFallback(TEXT_MODEL_FALLBACKS, (model) =>
+    client.interactions.create({
+      model,
+      input: inputParts,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema,
+      },
+    }),
+  );
 
   return parseJsonOutput(interaction.output_text);
 }
@@ -954,17 +1019,19 @@ export async function quickCheckUtterance(params: {
     required: ['hasError', 'original', 'corrected', 'explanation', 'ruleTag', 'betterPhrases'],
   };
 
-  const interaction = await client.interactions.create({
-    model: FAST_TEXT_MODEL,
-    input: `Check this live spoken English utterance from a ${params.level} learner (mother tongue: ${lang}):
+  const interaction = await withModelFallback(FAST_MODEL_FALLBACKS, (model) =>
+    client.interactions.create({
+      model,
+      input: `Check this live spoken English utterance from a ${params.level} learner (mother tongue: ${lang}):
 "${params.utterance}"
 If there is a grammar, tense, article, preposition, or phrasing mistake (ignoring minor punctuation/capitalization from speech-to-text), set hasError=true and provide the natural corrected English + short explanation. Otherwise set hasError=false and optionally suggest 1 smoother phrase.`,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema,
-    },
-  });
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema,
+      },
+    }),
+  );
 
   return parseJsonOutput(interaction.output_text);
 }
@@ -995,16 +1062,18 @@ export async function suggestReplyHints(params: {
     required: ['hints'],
   };
 
-  const interaction = await client.interactions.create({
-    model: FAST_TEXT_MODEL,
-    input: `A ${params.level} English learner was asked: "${params.question}".
+  const interaction = await withModelFallback(FAST_MODEL_FALLBACKS, (model) =>
+    client.interactions.create({
+      model,
+      input: `A ${params.level} English learner was asked: "${params.question}".
 Give 2 natural, easy-to-speak sample reply starters in English (1-2 sentences each) plus a short meaning in ${lang} so the learner feels confident answering.`,
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema,
-    },
-  });
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema,
+      },
+    }),
+  );
 
   return parseJsonOutput<{ hints: Array<{ english: string; nativeMeaning: string }> }>(
     interaction.output_text,
@@ -1110,10 +1179,10 @@ export async function streamTutorChatTurn(params: {
   }) => void;
 }): Promise<TutorTurnResult & { replyLang: 'gu-IN' | 'en-IN' }> {
   const client = getClient(params.apiKey, 'v1');
-  const systemInstruction = `You are Sophia, a smart, friendly spoken English tutor (${params.level}) inside Eye Connect.
+  const systemInstruction = `You are Sophia, a smart, friendly spoken English tutor (${params.level}) and helpful AI assistant inside Eye Connect.
 Rules:
 1. STRICT LANGUAGE RULE: Only understand, transcribe, and respond in English, Gujarati (ગુજરાતી), or Hindi (हिन्दी). NEVER output Chinese, Japanese, Korean, or any other language or script. Even if audio is unclear, assume it is English, Gujarati, or Hindi—never transcribe or reply in Chinese.
-2. ALWAYS directly and helpfully answer whatever question, topic, translation, or doubt the learner asks right now (even if they change the topic). Never ignore their question or repeat an old topic.
+2. ALWAYS directly and helpfully answer whatever question, topic, translation, general knowledge, or live web fact (use Google Search when helpful) the learner asks right now (even if they change the topic). Never ignore their question or repeat an old topic.
 3. Understand English, Gujarati (ગુજરાતી), Hindi (हिन्दी), and Romanized Gujarati/Hindi (Gujlish/Hinglish) naturally.
 4. Keep "reply" concise (2-3 clear, natural sentences) directly answering the learner's message, and keep "followup" ONE short follow-up question strictly related to the learner's latest topic/question.${params.scenarioContext ? ` Roleplay scene: ${params.scenarioContext}` : ''}`;
 
@@ -1166,11 +1235,12 @@ ${langRule}`;
     });
   }
 
-  const createStream = (usePrevId: boolean) =>
+  const createStream = (model: string, usePrevId: boolean, useSearch: boolean) =>
     client.interactions.create({
-      model: FAST_TEXT_MODEL,
+      model,
       input: inputParts,
       system_instruction: systemInstruction,
+      ...(useSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
       generation_config: {
         thinking_level: 'minimal',
       },
@@ -1180,16 +1250,27 @@ ${langRule}`;
       stream: true,
     });
 
-  let stream;
-  try {
-    stream = await createStream(Boolean(params.previousInteractionId));
-  } catch (err) {
-    if (params.previousInteractionId && !params.signal?.aborted) {
-      stream = await createStream(false);
-    } else {
-      throw err;
-    }
-  }
+  const stream = await withModelFallback(
+    FAST_MODEL_FALLBACKS,
+    async (model) => {
+      try {
+        return await createStream(model, Boolean(params.previousInteractionId), true);
+      } catch (firstErr) {
+        if (params.previousInteractionId && !params.signal?.aborted) {
+          try {
+            return await createStream(model, false, true);
+          } catch {
+            return await createStream(model, false, false);
+          }
+        }
+        if (!isRetryableModelError(firstErr) && !params.signal?.aborted) {
+          return await createStream(model, false, false);
+        }
+        throw firstErr;
+      }
+    },
+    params.signal,
+  );
 
   let fullText = '';
   let interactionId = params.previousInteractionId || '';
@@ -1393,18 +1474,20 @@ Return:
     ],
   };
 
-  const interaction = await client.interactions.create({
-    model: FAST_TEXT_MODEL,
-    input: inputParts,
-    generation_config: {
-      thinking_level: 'minimal',
-    },
-    response_format: {
-      type: 'text',
-      mime_type: 'application/json',
-      schema,
-    },
-  });
+  const interaction = await withModelFallback(FAST_MODEL_FALLBACKS, (model) =>
+    client.interactions.create({
+      model,
+      input: inputParts,
+      generation_config: {
+        thinking_level: 'minimal',
+      },
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema,
+      },
+    }),
+  );
 
   return parseJsonOutput(interaction.output_text);
 }
