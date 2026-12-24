@@ -24,6 +24,7 @@ interface Props {
   xp: number;
   avgFluency: number;
   mistakeCount: number;
+  keyReady: boolean;
   onSelectTab: (tab: PortalTab) => void;
   onChangeMotherTongue: (m: MotherTongue) => void;
   onChangeLevel: (l: ProficiencyLevel) => void;
@@ -31,7 +32,11 @@ interface Props {
   onCloseMobile: () => void;
 }
 
-const GROUPS: Array<'Core' | 'Practice' | 'Review'> = ['Core', 'Practice', 'Review'];
+const GROUPS: Array<'Learn' | 'Practice' | 'Library & Setup'> = [
+  'Learn',
+  'Practice',
+  'Library & Setup',
+];
 
 export function PortalSidebar({
   tab,
@@ -44,6 +49,7 @@ export function PortalSidebar({
   xp,
   avgFluency,
   mistakeCount,
+  keyReady,
   onSelectTab,
   onChangeMotherTongue,
   onChangeLevel,
@@ -140,7 +146,7 @@ export function PortalSidebar({
                       type="button"
                       onClick={() => onSelectTab(item.id)}
                       title={!sidebarOpen ? item.label : undefined}
-                      className={`relative flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-[13.5px] font-medium transition-colors ${
+                      className={`relative flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-[13px] font-medium transition-colors ${
                         active
                           ? 'text-white font-semibold'
                           : 'text-[var(--text-secondary)] hover:bg-[var(--surface-glass-strong)] hover:text-[var(--text-primary)]'
@@ -153,11 +159,15 @@ export function PortalSidebar({
                           className="absolute inset-0 rounded-2xl genz-gradient-btn"
                         />
                       )}
-                      <Icon
-                        className={`relative z-10 h-[18px] w-[18px] shrink-0 ${
-                          active ? 'text-white' : 'text-[var(--text-muted)]'
+                      <span
+                        className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition ${
+                          active
+                            ? 'bg-white/20 text-white'
+                            : 'bg-indigo-500/8 dark:bg-white/5 ' + item.iconTone
                         }`}
-                      />
+                      >
+                        <Icon className="h-[17px] w-[17px]" />
+                      </span>
                       <span
                         className={`relative z-10 flex-1 text-left truncate ${
                           !sidebarOpen ? 'lg:hidden' : ''
@@ -165,6 +175,17 @@ export function PortalSidebar({
                       >
                         {item.label}
                       </span>
+                      {item.badge && sidebarOpen && (
+                        <span
+                          className={`relative z-10 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
+                            active
+                              ? 'bg-white/25 text-white'
+                              : 'bg-amber-500/15 text-amber-600 dark:text-amber-300'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
                       {item.id === 'vault' && mistakeCount > 0 && sidebarOpen && (
                         <span
                           className={`relative z-10 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
@@ -175,6 +196,14 @@ export function PortalSidebar({
                         >
                           {mistakeCount}
                         </span>
+                      )}
+                      {item.id === 'settings' && sidebarOpen && (
+                        <span
+                          className={`relative z-10 h-2 w-2 rounded-full ${
+                            keyReady ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
+                          }`}
+                          title={keyReady ? 'Gemini API Ready' : 'API Key Needed'}
+                        />
                       )}
                     </button>
                   );

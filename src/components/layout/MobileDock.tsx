@@ -8,7 +8,7 @@ interface Props {
   onOpenMore: () => void;
 }
 
-const DOCK_IDS: PortalTab[] = ['home', 'tutor', 'lessons', 'pronunciation'];
+const DOCK_IDS: PortalTab[] = ['home', 'tutor', 'topics', 'lessons'];
 
 export function MobileDock({ tab, onSelectTab, onOpenMore }: Props) {
   const dockItems = DOCK_IDS.map(
