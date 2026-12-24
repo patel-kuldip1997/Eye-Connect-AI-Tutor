@@ -22,6 +22,39 @@ export const FAST_MODEL_FALLBACKS = [
   'gemini-3-flash-preview',
 ] as const;
 
+const modelCooldowns = new Map<string, number>();
+const MODEL_COOLDOWN_MS = 60_000;
+
+const WEB_SEARCH_INTENT_REGEX =
+  /\b(search|google|latest|today|current|currently|news|weather|temperature|forecast|price|cost|rate|stock|crypto|bitcoin|score|match|live|who is|who was|what is|what are|when is|when did|where is|how much|how many|capital of|president|prime minister|ceo|meaning of|history of|explain|compare|difference between|best|top \d+|2024|2025|2026|2027|aaje|samachar|bhav|kon chhe|shu chhe|ketla|kya chhe|tarikh)\b|[\u0A80-\u0AFF]*(સમાચાર|હવામાન|ભાવ|આજ|કોણ|ક્યારે|ક્યાં|કેટલા|માહિતી|શોધ|ગૂગલ)/i;
+
+/**
+ * Enables live Google Search grounding only when the user's message benefits
+ * from real-world/current knowledge, keeping casual English chat ultra-fast.
+ */
+export function shouldUseWebSearch(message?: string, hasAudio?: boolean): boolean {
+  if (!message && hasAudio) return true;
+  if (!message) return false;
+  const trimmed = message.trim();
+  if (!trimmed) return false;
+  return WEB_SEARCH_INTENT_REGEX.test(trimmed);
+}
+
+function getOrderedHealthyModels(models: readonly string[]): string[] {
+  const now = Date.now();
+  const healthy: string[] = [];
+  const cooled: string[] = [];
+  for (const model of models) {
+    const until = modelCooldowns.get(model) || 0;
+    if (until > now) cooled.push(model);
+    else {
+      if (until) modelCooldowns.delete(model);
+      healthy.push(model);
+    }
+  }
+  return healthy.length > 0 ? [...healthy, ...cooled] : [...models];
+}
+
 function isRetryableModelError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err || '');
   return /\b(429|500|502|503|504|404)\b|high demand|overloaded|unavailable|temporarily|resource_exhausted|quota|not found/i.test(
@@ -34,23 +67,29 @@ async function withModelFallback<T>(
   fn: (model: string) => Promise<T>,
   signal?: AbortSignal,
 ): Promise<T> {
+  const ordered = getOrderedHealthyModels(models);
   let lastError: unknown;
-  for (let i = 0; i < models.length; i += 1) {
+  for (let i = 0; i < ordered.length; i += 1) {
     if (signal?.aborted) {
       throw new Error('Request aborted');
     }
-    const model = models[i];
+    const model = ordered[i];
     try {
-      return await fn(model);
+      const result = await fn(model);
+      modelCooldowns.delete(model);
+      return result;
     } catch (err) {
       lastError = err;
-      const isLast = i === models.length - 1;
+      if (isRetryableModelError(err)) {
+        modelCooldowns.set(model, Date.now() + MODEL_COOLDOWN_MS);
+      }
+      const isLast = i === ordered.length - 1;
       if (isLast || !isRetryableModelError(err) || signal?.aborted) {
         throw err;
       }
-      const nextModel = models[i + 1];
+      const nextModel = ordered[i + 1];
       console.warn(
-        `Gemini model "${model}" unavailable, falling back to "${nextModel}":`,
+        `Gemini model "${model}" unavailable (60s cooldown), switching to "${nextModel}":`,
         err instanceof Error ? err.message : String(err),
       );
     }
@@ -306,6 +345,9 @@ export async function runTutorChatTurn(params: {
     ],
   };
 
+  const needsSearch = shouldUseWebSearch(params.message, Boolean(params.audioBase64));
+  const candidateModels = needsSearch ? TEXT_MODEL_FALLBACKS : FAST_MODEL_FALLBACKS;
+
   const createInteraction = (model: string, usePrevId: boolean, useSearch: boolean) =>
     client.interactions.create({
       model,
@@ -325,19 +367,19 @@ export async function runTutorChatTurn(params: {
       },
     });
 
-  const interaction = await withModelFallback(FAST_MODEL_FALLBACKS, async (model) => {
+  const interaction = await withModelFallback(candidateModels, async (model) => {
     try {
-      return await createInteraction(model, Boolean(params.previousInteractionId), true);
+      return await createInteraction(model, Boolean(params.previousInteractionId), needsSearch);
     } catch (firstErr) {
-      // Retry without previous_interaction_id or google_search if rejected on this model
       if (params.previousInteractionId) {
         try {
-          return await createInteraction(model, false, true);
+          return await createInteraction(model, false, needsSearch);
         } catch {
-          return await createInteraction(model, false, false);
+          if (needsSearch) return await createInteraction(model, false, false);
+          throw firstErr;
         }
       }
-      if (!isRetryableModelError(firstErr)) {
+      if (needsSearch && !isRetryableModelError(firstErr)) {
         return await createInteraction(model, false, false);
       }
       throw firstErr;
@@ -765,6 +807,9 @@ export async function prewarmTtsVoice(apiKey: string, voice = 'gujarat-regional'
   }
 }
 
+const ttsCache = new Map<string, { audioBuffer: Buffer; mimeType: string }>();
+const TTS_CACHE_MAX = 60;
+
 export async function synthesizeSpeech(params: {
   apiKey?: string;
   text: string;
@@ -784,11 +829,26 @@ export async function synthesizeSpeech(params: {
     : params.englishVoice ||
       (params.voice?.startsWith('en-') ? params.voice : 'en-IN-NeerjaExpressiveNeural');
 
+  const cacheKey = `${chosenVoice}|${lang}|${params.text.trim()}`;
+  const cachedAudio = ttsCache.get(cacheKey);
+  if (cachedAudio) {
+    return cachedAudio;
+  }
+
+  const rememberAudio = (result: { audioBuffer: Buffer; mimeType: string }) => {
+    if (ttsCache.size >= TTS_CACHE_MAX) {
+      const oldestKey = ttsCache.keys().next().value;
+      if (oldestKey) ttsCache.delete(oldestKey);
+    }
+    ttsCache.set(cacheKey, result);
+    return result;
+  };
+
   const isNeuralVoice = !chosenVoice.startsWith('gemini:') && /Neural$/i.test(chosenVoice);
 
   if (isNeuralVoice) {
     try {
-      return await synthesizeNeuralSpeech({ text: params.text, voiceId: chosenVoice });
+      return rememberAudio(await synthesizeNeuralSpeech({ text: params.text, voiceId: chosenVoice }));
     } catch (neuralErr) {
       if (!params.apiKey) {
         throw neuralErr;
@@ -1235,6 +1295,9 @@ ${langRule}`;
     });
   }
 
+  const needsSearch = shouldUseWebSearch(params.message, Boolean(params.audioBase64));
+  const candidateModels = needsSearch ? TEXT_MODEL_FALLBACKS : FAST_MODEL_FALLBACKS;
+
   const createStream = (model: string, usePrevId: boolean, useSearch: boolean) =>
     client.interactions.create({
       model,
@@ -1251,19 +1314,20 @@ ${langRule}`;
     });
 
   const stream = await withModelFallback(
-    FAST_MODEL_FALLBACKS,
+    candidateModels,
     async (model) => {
       try {
-        return await createStream(model, Boolean(params.previousInteractionId), true);
+        return await createStream(model, Boolean(params.previousInteractionId), needsSearch);
       } catch (firstErr) {
         if (params.previousInteractionId && !params.signal?.aborted) {
           try {
-            return await createStream(model, false, true);
+            return await createStream(model, false, needsSearch);
           } catch {
-            return await createStream(model, false, false);
+            if (needsSearch) return await createStream(model, false, false);
+            throw firstErr;
           }
         }
-        if (!isRetryableModelError(firstErr) && !params.signal?.aborted) {
+        if (needsSearch && !isRetryableModelError(firstErr) && !params.signal?.aborted) {
           return await createStream(model, false, false);
         }
         throw firstErr;
