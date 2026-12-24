@@ -1,5 +1,6 @@
 import {
   Award,
+  ChevronDown,
   Flame,
   KeyRound,
   Menu,
@@ -81,27 +82,33 @@ export function PortalHeader({
 
       {/* Right: Clean Single-Row Utility Controls */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <select
-          value={motherTongue}
-          onChange={(e) => onChangeMotherTongue(e.target.value as MotherTongue)}
-          className="h-9 max-w-[104px] sm:max-w-none rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-glass-strong)] px-2 sm:px-2.5 text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
-          title="Explanation Language"
-        >
-          <option value="gujarati">ગુજરાતી + EN</option>
-          <option value="hindi">हिन्दी + EN</option>
-          <option value="english">English Only</option>
-        </select>
+        <div className="relative shrink-0">
+          <select
+            value={motherTongue}
+            onChange={(e) => onChangeMotherTongue(e.target.value as MotherTongue)}
+            className="h-9 appearance-none whitespace-nowrap rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-glass-strong)] pl-2.5 pr-7 text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
+            title="Explanation Language"
+          >
+            <option value="gujarati">ગુજરાતી + EN</option>
+            <option value="hindi">हिन्दी + EN</option>
+            <option value="english">English Only</option>
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+        </div>
 
-        <select
-          value={level}
-          onChange={(e) => onChangeLevel(e.target.value as ProficiencyLevel)}
-          className="hidden sm:block h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-glass-strong)] px-2.5 text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
-          title="Proficiency Level"
-        >
-          <option value="Beginner">Beginner</option>
-          <option value="Intermediate">Intermediate</option>
-          <option value="Workplace Pro">Workplace Pro</option>
-        </select>
+        <div className="relative hidden sm:block shrink-0">
+          <select
+            value={level}
+            onChange={(e) => onChangeLevel(e.target.value as ProficiencyLevel)}
+            className="h-9 appearance-none whitespace-nowrap rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-glass-strong)] pl-2.5 pr-7 text-xs font-semibold text-[var(--text-primary)] focus:outline-none cursor-pointer"
+            title="Proficiency Level"
+          >
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Workplace Pro">Workplace Pro</option>
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
+        </div>
 
         <div className="hidden xl:flex items-center gap-2.5 h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-glass-strong)] px-3 text-xs font-bold tabular-nums">
           <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">

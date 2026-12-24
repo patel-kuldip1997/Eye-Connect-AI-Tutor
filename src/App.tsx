@@ -271,7 +271,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden aurora-canvas text-[var(--text-primary)] flex transition-colors safe-area-pt">
+    <div className="min-h-screen overflow-x-clip aurora-canvas text-[var(--text-primary)] flex transition-colors safe-area-pt">
       <PortalSidebar
         tab={tab}
         sidebarOpen={sidebarOpen}
