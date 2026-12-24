@@ -39,6 +39,11 @@ export function shouldUseWebSearch(message?: string): boolean {
   return WEB_SEARCH_INTENT_REGEX.test(trimmed);
 }
 
+function generationConfigForModel(model: string): { thinking_level: 'minimal' } | undefined {
+  // Only flash-lite models support THINKING_LEVEL_MINIMAL; other models use their supported default.
+  return /flash-lite/i.test(model) ? { thinking_level: 'minimal' } : undefined;
+}
+
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
@@ -363,16 +368,15 @@ export async function runTutorChatTurn(params: {
   const needsSearch = shouldUseWebSearch(params.message);
   const candidateModels = needsSearch ? TEXT_MODEL_FALLBACKS : FAST_MODEL_FALLBACKS;
 
-  const createInteraction = (model: string, usePrevId: boolean, useSearch: boolean) =>
-    withTimeout(
+  const createInteraction = (model: string, usePrevId: boolean, useSearch: boolean) => {
+    const generationConfig = generationConfigForModel(model);
+    return withTimeout(
       client.interactions.create({
         model,
         input: inputParts,
         system_instruction: systemInstruction,
         ...(useSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
-        generation_config: {
-          thinking_level: 'minimal',
-        },
+        ...(generationConfig ? { generation_config: generationConfig } : {}),
         ...(usePrevId && params.previousInteractionId
           ? { previous_interaction_id: params.previousInteractionId }
           : {}),
@@ -385,6 +389,7 @@ export async function runTutorChatTurn(params: {
       useSearch ? 12_000 : 10_000,
       `Gemini ${model}`,
     );
+  };
 
   const interaction = await withModelFallback(candidateModels, async (model) => {
     try {
@@ -1317,16 +1322,15 @@ ${langRule}`;
   const needsSearch = shouldUseWebSearch(params.message);
   const candidateModels = needsSearch ? TEXT_MODEL_FALLBACKS : FAST_MODEL_FALLBACKS;
 
-  const createStream = (model: string, usePrevId: boolean, useSearch: boolean) =>
-    withTimeout(
+  const createStream = (model: string, usePrevId: boolean, useSearch: boolean) => {
+    const generationConfig = generationConfigForModel(model);
+    return withTimeout(
       client.interactions.create({
         model,
         input: inputParts,
         system_instruction: systemInstruction,
         ...(useSearch ? { tools: [{ type: 'google_search' as const }] } : {}),
-        generation_config: {
-          thinking_level: 'minimal',
-        },
+        ...(generationConfig ? { generation_config: generationConfig } : {}),
         ...(usePrevId && params.previousInteractionId
           ? { previous_interaction_id: params.previousInteractionId }
           : {}),
@@ -1335,6 +1339,7 @@ ${langRule}`;
       useSearch ? 10_000 : 8_000,
       `Gemini stream ${model}`,
     );
+  };
 
   const stream = await withModelFallback(
     candidateModels,
@@ -1561,20 +1566,19 @@ Return:
     ],
   };
 
-  const interaction = await withModelFallback(FAST_MODEL_FALLBACKS, (model) =>
-    client.interactions.create({
+  const interaction = await withModelFallback(FAST_MODEL_FALLBACKS, (model) => {
+    const generationConfig = generationConfigForModel(model);
+    return client.interactions.create({
       model,
       input: inputParts,
-      generation_config: {
-        thinking_level: 'minimal',
-      },
+      ...(generationConfig ? { generation_config: generationConfig } : {}),
       response_format: {
         type: 'text',
         mime_type: 'application/json',
         schema,
       },
-    }),
-  );
+    });
+  });
 
   return parseJsonOutput(interaction.output_text);
 }
