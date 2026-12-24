@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type express from 'express';
-import type { MotherTongue, ProficiencyLevel } from './curriculum.js';
+import { LESSONS, type LessonData, type MotherTongue, type ProficiencyLevel } from './curriculum.js';
 import {
   resolveApiKey,
   runTutorChatTurn,
@@ -21,6 +21,9 @@ interface TelegramUserSession {
   motherTongue: MotherTongue;
   level: ProficiencyLevel;
   voiceReplies: boolean;
+  currentDay: number;
+  activeLessonDay?: number;
+  activeTopic?: string;
   lastActiveAt: number;
 }
 
@@ -129,6 +132,7 @@ function getOrCreateSession(chatId: string, config: TelegramConfig): TelegramUse
     motherTongue: config.defaultMotherTongue,
     level: config.defaultLevel,
     voiceReplies: config.voiceRepliesDefault,
+    currentDay: 1,
     lastActiveAt: now,
   };
   userSessions.set(chatId, created);
@@ -216,91 +220,250 @@ async function downloadTelegramAudio(
   };
 }
 
+export function formatRoadmapForTelegram(session: TelegramUserSession): string {
+  const lines: string[] = [
+    '🗺️ <b>Zero-to-Advance English Speaking Roadmap</b>',
+    '<i>Step-by-step nana simple topics — tap any /lesson to start!</i>',
+    '',
+  ];
+
+  const phases: Array<{ heading: string; filter: (d: number) => boolean }> = [
+    { heading: '🌱 <b>Phase 1: Zero to Basic</b>', filter: (d) => d <= 4 },
+    { heading: '💬 <b>Phase 2: Daily Confidence</b>', filter: (d) => d >= 5 && d <= 6 },
+    { heading: '🚀 <b>Phase 3: Intermediate Fluency</b>', filter: (d) => d >= 7 && d <= 9 },
+    { heading: '💼 <b>Phase 4: Workplace Pro / Advance</b>', filter: (d) => d >= 10 },
+  ];
+
+  for (const phase of phases) {
+    lines.push(phase.heading);
+    for (const lesson of LESSONS.filter((l) => phase.filter(l.day))) {
+      const marker = lesson.day === session.currentDay ? '👉 ' : '• ';
+      lines.push(`${marker}/lesson_${lesson.day} — ${escapeHtml(lesson.title)}`);
+    }
+    lines.push('');
+  }
+
+  lines.push(
+    '🎯 <b>Practice Any Specific Topic:</b>',
+    'Type <code>/topic</code> + topic name (e.g. <code>/topic doctor</code>, <code>/topic market</code>, <code>/topic job interview</code>)',
+    '',
+    `Current Day: <b>Day ${session.currentDay}</b> | Tap /lesson to start!`,
+  );
+  return lines.join('\n');
+}
+
+export function formatLessonCardForTelegram(
+  lesson: LessonData,
+  motherTongue: MotherTongue,
+): string {
+  const lines: string[] = [
+    `📘 <b>Day ${lesson.day}/${LESSONS.length}: ${escapeHtml(lesson.title)}</b>`,
+    `Level: <b>${escapeHtml(lesson.level)}</b>`,
+    '',
+    `🧩 <b>Simple Pattern:</b>`,
+    `<code>${escapeHtml(lesson.patternFormula)}</code>`,
+    '',
+    `💡 ${escapeHtml(lesson.patternDescription[motherTongue])}`,
+    '',
+    '🗣️ <b>Easy Sentences (Listen &amp; Repeat):</b>',
+  ];
+
+  lesson.examples.forEach((ex, idx) => {
+    lines.push(`${idx + 1}. <b>${escapeHtml(ex.english)}</b>`);
+    if (motherTongue !== 'english') {
+      lines.push(`   <i>${escapeHtml(ex[motherTongue])}</i>`);
+    }
+  });
+
+  const firstChallenge = lesson.translations[0];
+  lines.push('', '🎯 <b>Your Turn! (Reply by Text or Voice Note 🎙️):</b>');
+  if (firstChallenge) {
+    lines.push(`"${escapeHtml(firstChallenge.prompt[motherTongue])}"`);
+    lines.push('<i>Try saying this in simple English, and Sophia will check &amp; guide you!</i>');
+  } else {
+    lines.push(escapeHtml(lesson.speakingPrompt.question));
+  }
+
+  if (lesson.day < LESSONS.length) {
+    lines.push('', `<i>Ready for next topic anytime? Tap /next or /roadmap</i>`);
+  }
+
+  return lines.join('\n');
+}
+
+function resolveLessonByDay(day: number): LessonData {
+  const clamped = Math.max(1, Math.min(LESSONS.length, Math.floor(day)));
+  return LESSONS.find((l) => l.day === clamped) || LESSONS[0];
+}
+
 function handleCommand(
   rawText: string,
   session: TelegramUserSession,
   firstName?: string,
-): string | null {
-  const cmd = rawText.trim().toLowerCase().split('@')[0];
+): {
+  replyHtml: string;
+  lessonToSpeak?: LessonData;
+  topicToStart?: string;
+} | null {
+  const trimmed = rawText.trim();
+  const cmd = trimmed.toLowerCase().split(/\s+/)[0].split('@')[0];
+  const arg = trimmed.slice(trimmed.split(/\s+/)[0].length).trim();
 
   if (cmd === '/start') {
     const greetingName = firstName ? ` ${escapeHtml(firstName)}` : '';
-    return [
-      `👋 <b>Namaste${greetingName}! I am Sophia — Eye Connect AI English Tutor.</b>`,
-      '',
-      'Tame mane Telegram par <b>Text</b> athva <b>Voice Note</b> 🎙️ mokali shako chho (English, Gujarati, ke Gujlish ma).',
-      'Hu tamne natural English reply, grammar fix, Gujarati meaning, ane <b>Voice Note</b> sathe javab aapish!',
-      '',
-      '<b>Quick Commands:</b>',
-      '• /gujarati • /hindi • /english — Helper language',
-      '• /beginner • /intermediate • /pro — English level',
-      '• /voice_on • /voice_off — Toggle voice note replies',
-      '• /reset — Fresh conversation',
-      '• /help — Show all commands',
-      '',
-      '💬 <i>Tell me in English or Gujarati: How was your day today?</i>',
-    ].join('\n');
+    return {
+      replyHtml: [
+        `👋 <b>Namaste${greetingName}! I am Sophia — Eye Connect AI English Tutor.</b>`,
+        '',
+        'Tame bilkul zero (Basic) thi Advance sudhi English boli shako chho — nana ane simple topics sathe!',
+        '',
+        '<b>Start Here (Choose 1):</b>',
+        '• /roadmap — Full Basic-to-Advance 10-Day Path 🗺️',
+        '• /lesson — Start today’s simple topic (Day 1) 📘',
+        '• /topic — Practice any particular topic (e.g. <code>/topic doctor</code>) 🎯',
+        '',
+        '<b>Settings:</b> /gujarati • /beginner • /voice_on • /help',
+      ].join('\n'),
+    };
   }
 
   if (cmd === '/help' || cmd === 'help' || cmd === '/menu') {
-    return [
-      '👩‍🏫 <b>Sophia — Eye Connect Telegram Tutor</b>',
-      '',
-      'Send any English, Gujarati, or Gujlish message or <b>Voice Note</b> 🎙️ to practice!',
-      '',
-      '<b>Commands:</b>',
-      '• /gujarati /hindi /english — Change support language',
-      '• /beginner /intermediate /pro — Change English level',
-      '• /voice_on /voice_off — Toggle Sophia voice note replies',
-      '• /reset — Start a fresh conversation',
-      '',
-      `Current: <b>${escapeHtml(session.level)}</b> | Support: <b>${escapeHtml(session.motherTongue)}</b> | Voice: <b>${session.voiceReplies ? 'ON' : 'OFF'}</b>`,
-    ].join('\n');
+    return {
+      replyHtml: [
+        '👩‍🏫 <b>Sophia — Basic to Advance English Tutor</b>',
+        '',
+        '<b>Guided Learning:</b>',
+        '• /roadmap — 10-Day Zero-to-Advance course',
+        '• /lesson — Open current lesson (or /lesson_1 to /lesson_10)',
+        '• /next — Move to the next lesson',
+        '• /topic <i>name</i> — Practice any topic (e.g. <code>/topic interview</code>)',
+        '',
+        '<b>Preferences:</b>',
+        '• /gujarati /hindi /english — Support language',
+        '• /beginner /intermediate /pro — Difficulty level',
+        '• /voice_on /voice_off — Toggle voice note replies',
+        '• /reset — Clear current topic & start fresh',
+        '',
+        `Current: <b>Day ${session.currentDay}</b> | <b>${escapeHtml(session.level)}</b> | Support: <b>${escapeHtml(session.motherTongue)}</b> | Voice: <b>${session.voiceReplies ? 'ON' : 'OFF'}</b>`,
+      ].join('\n'),
+    };
+  }
+
+  if (cmd === '/roadmap' || cmd === '/course' || cmd === '/learn') {
+    return { replyHtml: formatRoadmapForTelegram(session) };
+  }
+
+  const lessonMatch = /^\/lesson(?:_(\d+))?$/.exec(cmd);
+  if (lessonMatch || cmd === '/next') {
+    const requestedDay =
+      cmd === '/next'
+        ? Math.min(LESSONS.length, session.currentDay + 1)
+        : lessonMatch?.[1]
+          ? Number(lessonMatch[1])
+          : arg && /^\d+$/.test(arg)
+            ? Number(arg)
+            : session.currentDay;
+
+    const lesson = resolveLessonByDay(requestedDay);
+    session.currentDay = lesson.day;
+    session.activeLessonDay = lesson.day;
+    session.activeTopic = undefined;
+    session.level = lesson.level;
+    session.previousInteractionId = undefined;
+
+    return {
+      replyHtml: formatLessonCardForTelegram(lesson, session.motherTongue),
+      lessonToSpeak: lesson,
+    };
+  }
+
+  if (cmd === '/topic') {
+    if (!arg) {
+      return {
+        replyHtml: [
+          '🎯 <b>Practice Any Particular Topic!</b>',
+          '',
+          'Type <code>/topic</code> followed by any situation you want to practice:',
+          '• <code>/topic Self introduction</code>',
+          '• <code>/topic Doctor clinic visit</code>',
+          '• <code>/topic Vegetable market shopping</code>',
+          '• <code>/topic Job interview</code>',
+          '• <code>/topic Phone call with client</code>',
+          '• <code>/topic Ordering food at restaurant</code>',
+          '',
+          '<i>Or just type in Gujarati: "mane bank ma vaat karvi chhe"</i>',
+        ].join('\n'),
+      };
+    }
+    session.activeTopic = arg;
+    session.activeLessonDay = undefined;
+    session.previousInteractionId = undefined;
+    return { replyHtml: '', topicToStart: arg };
   }
 
   if (cmd === '/reset' || cmd === 'reset') {
     session.previousInteractionId = undefined;
-    return '🔄 Fresh conversation started! Hello, I am Sophia. What would you like to talk about today?';
+    session.activeLessonDay = undefined;
+    session.activeTopic = undefined;
+    return {
+      replyHtml:
+        '🔄 Fresh conversation started! Tap /roadmap for guided lessons, /topic for a specific topic, or send any message to practice.',
+    };
   }
 
   if (cmd === '/gujarati') {
     session.motherTongue = 'gujarati';
-    return '✅ Support language set to <b>Gujarati (ગુજરાતી)</b>. હવે તમે અંગ્રેજી અથવા ગુજરાતીમાં વાત કરી શકો છો!';
+    return {
+      replyHtml:
+        '✅ Support language set to <b>Gujarati (ગુજરાતી)</b>. હવે તમે અંગ્રેજી અથવા ગુજરાતીમાં વાત કરી શકો છો!',
+    };
   }
 
   if (cmd === '/hindi') {
     session.motherTongue = 'hindi';
-    return '✅ Support language set to <b>Hindi (हिन्दी)</b>. अब आप अंग्रेज़ी या हिन्दी में बात कर सकते हैं!';
+    return {
+      replyHtml:
+        '✅ Support language set to <b>Hindi (हिन्दी)</b>. अब आप अंग्रेज़ी या हिन्दी में बात कर सकते हैं!',
+    };
   }
 
   if (cmd === '/english') {
     session.motherTongue = 'english';
-    return '✅ Support language set to <b>English only</b>. Let us practice!';
+    return { replyHtml: '✅ Support language set to <b>English only</b>. Let us practice!' };
   }
 
   if (cmd === '/beginner') {
     session.level = 'Beginner';
-    return '✅ Level updated to <b>Beginner</b>. I will keep sentences simple and supportive!';
+    return {
+      replyHtml:
+        '✅ Level updated to <b>Beginner</b>. I will keep sentences short, simple, and supportive!',
+    };
   }
 
   if (cmd === '/intermediate') {
     session.level = 'Intermediate';
-    return '✅ Level updated to <b>Intermediate</b>. Let us build smoother everyday fluency!';
+    return {
+      replyHtml:
+        '✅ Level updated to <b>Intermediate</b>. Let us build smoother everyday fluency!',
+    };
   }
 
   if (cmd === '/pro' || cmd === '/workplace') {
     session.level = 'Workplace Pro';
-    return '✅ Level updated to <b>Workplace Pro</b>. Ready for crisp professional English!';
+    return {
+      replyHtml:
+        '✅ Level updated to <b>Workplace Pro</b>. Ready for crisp professional English!',
+    };
   }
 
   if (cmd === '/voice_on' || cmd === '/voice on') {
     session.voiceReplies = true;
-    return '🔊 Sophia voice note replies turned <b>ON</b>.';
+    return { replyHtml: '🔊 Sophia voice note replies turned <b>ON</b>.' };
   }
 
   if (cmd === '/voice_off' || cmd === '/voice off') {
     session.voiceReplies = false;
-    return '🔇 Sophia voice note replies turned <b>OFF</b> (text only).';
+    return { replyHtml: '🔇 Sophia voice note replies turned <b>OFF</b> (text only).' };
   }
 
   return null;
@@ -354,27 +517,20 @@ export function formatTutorReplyForTelegram(
   return lines.join('\n');
 }
 
-async function sendSophiaVoiceNote(params: {
+async function sendSpeechAudioAsVoice(params: {
   botToken: string;
   chatId: string;
-  apiKey: string;
-  result: TutorTurnResult;
+  apiKey?: string;
+  speechText: string;
 }): Promise<void> {
-  const parts = [params.result.reply];
-  if (params.result.correction?.hasError && params.result.correction.corrected) {
-    parts.push(`A natural way to say that is: ${params.result.correction.corrected}.`);
-  }
-  if (params.result.followUpQuestion) {
-    parts.push(params.result.followUpQuestion);
-  }
-  const speechText = parts.join(' ').replace(/\s+/g, ' ').trim().slice(0, 1000);
-  if (!speechText) return;
+  const cleanText = params.speechText.replace(/\s+/g, ' ').trim().slice(0, 1000);
+  if (!cleanText) return;
 
   await sendChatAction(params.botToken, params.chatId, 'record_voice');
 
   const { audioBuffer, mimeType } = await synthesizeSpeech({
     apiKey: params.apiKey,
-    text: speechText,
+    text: cleanText,
     englishVoice: 'en-IN-NeerjaExpressiveNeural',
     gujaratiVoice: 'gu-IN-DhwaniNeural',
     language: 'en-IN',
@@ -392,6 +548,41 @@ async function sendSophiaVoiceNote(params: {
   await telegramApi(params.botToken, 'sendVoice', form);
 }
 
+async function sendSophiaVoiceNote(params: {
+  botToken: string;
+  chatId: string;
+  apiKey: string;
+  result: TutorTurnResult;
+}): Promise<void> {
+  const parts = [params.result.reply];
+  if (params.result.correction?.hasError && params.result.correction.corrected) {
+    parts.push(`A natural way to say that is: ${params.result.correction.corrected}.`);
+  }
+  if (params.result.followUpQuestion) {
+    parts.push(params.result.followUpQuestion);
+  }
+  await sendSpeechAudioAsVoice({
+    botToken: params.botToken,
+    chatId: params.chatId,
+    apiKey: params.apiKey,
+    speechText: parts.join(' '),
+  });
+}
+
+function buildScenarioContextForSession(session: TelegramUserSession): string | undefined {
+  if (session.activeLessonDay) {
+    const lesson = resolveLessonByDay(session.activeLessonDay);
+    return `Guided Day ${lesson.day} Lesson (${lesson.level}): "${lesson.title}". Pattern: ${lesson.patternFormula}. Speaking goal: ${lesson.speakingPrompt.question}. Keep replies super encouraging, simple, and give gentle step-by-step corrections.`;
+  }
+  if (session.activeTopic) {
+    return `Focused topic practice on "${session.activeTopic}" at ${session.level} level. Teach small useful phrases for this situation and ask one easy follow-up question.`;
+  }
+  if (session.level === 'Beginner') {
+    return 'Learner is starting from basic zero-to-advance English. Keep English sentences short (5-9 words), warm, and explain clearly in simple mother tongue when needed.';
+  }
+  return undefined;
+}
+
 async function processTelegramMessage(
   config: TelegramConfig,
   updateId: number | undefined,
@@ -407,13 +598,42 @@ async function processTelegramMessage(
   const chatId = String(chatIdRaw);
 
   const session = getOrCreateSession(chatId, config);
-  const incomingText = msg.text?.trim();
+  let incomingText = msg.text?.trim();
+  let modeOverride: 'tutor' | 'roleplay' | 'lesson' | undefined;
+  let scenarioOverride: string | undefined;
 
   if (incomingText) {
-    const commandReply = handleCommand(incomingText, session, msg.from?.first_name);
-    if (commandReply) {
-      await sendTelegramText(config.botToken, chatId, commandReply);
-      return;
+    const commandResult = handleCommand(incomingText, session, msg.from?.first_name);
+    if (commandResult) {
+      if (commandResult.topicToStart) {
+        modeOverride = 'roleplay';
+        scenarioOverride = `Start a friendly step-by-step practice session on the topic: "${commandResult.topicToStart}" for a ${session.level} learner. Give 2-3 very easy, useful starter phrases in English with brief native meaning, and ask ONE simple opening question so the learner replies right away.`;
+        incomingText = `I want to practice the topic: ${commandResult.topicToStart}. Please teach me simple sentences and ask me an easy question to start.`;
+      } else {
+        await sendTelegramText(config.botToken, chatId, commandResult.replyHtml);
+        if (commandResult.lessonToSpeak && session.voiceReplies) {
+          try {
+            const lessonSpeech = commandResult.lessonToSpeak.examples
+              .map((ex, i) => `Example ${i + 1}: ${ex.english}`)
+              .join(' ');
+            let optionalApiKey: string | undefined;
+            try {
+              optionalApiKey = resolveApiKey();
+            } catch {
+              optionalApiKey = undefined;
+            }
+            await sendSpeechAudioAsVoice({
+              botToken: config.botToken,
+              chatId,
+              apiKey: optionalApiKey,
+              speechText: `${commandResult.lessonToSpeak.title}. ${lessonSpeech}`,
+            });
+          } catch (voiceErr) {
+            console.warn('Telegram lesson voice note skipped:', voiceErr);
+          }
+        }
+        return;
+      }
     }
   }
 
@@ -424,7 +644,7 @@ async function processTelegramMessage(
     await sendTelegramText(
       config.botToken,
       chatId,
-      '👋 Hi! Please send me a <b>text message</b> or a <b>voice note</b> 🎙️ in English, Gujarati, or Gujlish, and I will help you practice!\n\nTap /help to see options.',
+      '👋 Hi! Please send me a <b>text message</b> or a <b>voice note</b> 🎙️ in English, Gujarati, or Gujlish, and I will help you practice!\n\nTap /roadmap for Basic-to-Advance lessons or /help for options.',
     );
     return;
   }
@@ -445,6 +665,11 @@ async function processTelegramMessage(
   }
 
   const apiKey = resolveApiKey();
+  const mode =
+    modeOverride ||
+    (session.activeLessonDay ? 'lesson' : session.activeTopic ? 'roleplay' : 'tutor');
+  const scenarioContext = scenarioOverride || buildScenarioContextForSession(session);
+
   const result = await runTutorChatTurn({
     apiKey,
     message: incomingText,
@@ -452,7 +677,8 @@ async function processTelegramMessage(
     audioMimeType,
     motherTongue: session.motherTongue,
     level: session.level,
-    mode: 'tutor',
+    mode,
+    scenarioContext,
     previousInteractionId: session.previousInteractionId,
   });
 
@@ -556,6 +782,10 @@ export async function handleTelegramSetupWebhook(
     await telegramApi(config.botToken, 'setMyCommands', {
       commands: [
         { command: 'start', description: 'Start chatting with Sophia' },
+        { command: 'roadmap', description: '10-Day Basic to Advance path' },
+        { command: 'lesson', description: 'Open current daily lesson' },
+        { command: 'next', description: 'Go to next lesson' },
+        { command: 'topic', description: 'Practice any specific topic' },
         { command: 'help', description: 'Show commands & settings' },
         { command: 'gujarati', description: 'Gujarati support language' },
         { command: 'hindi', description: 'Hindi support language' },

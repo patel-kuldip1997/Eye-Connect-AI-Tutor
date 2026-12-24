@@ -50,8 +50,296 @@ export interface RoleplayScenario {
 
 export const LESSONS: LessonData[] = [
   {
-    id: 'day-1-daily-routine',
+    id: 'day-1-self-intro-zero',
     day: 1,
+    title: 'Self-Introduction & Greetings (Zero Start)',
+    level: 'Beginner',
+    durationMinutes: 15,
+    patternFormula: 'Hello! I am [Name]. I am from [City]. I work / study as ...',
+    patternDescription: {
+      gujarati:
+        'બિલકુલ શરૂઆતથી અંગ્રેજી બોલવા માટે માત્ર 3 નાના વાક્યો શીખો: તમારું નામ ("I am..."), તમારું શહેર ("I am from..."), અને તમે શું કરો છો ("I work as..." અથવા "I am a student").',
+      hindi:
+        'बिल्कुल शुरुआत से अंग्रेज़ी बोलने के लिए बस 3 छोटे वाक्य सीखें: आपका नाम ("I am..."), आपका शहर ("I am from..."), और आपका काम ("I work as..." या "I am a student").',
+      english:
+        'Start speaking English from zero using three easy building blocks: your name, your city, and what you do.',
+    },
+    examples: [
+      {
+        english: 'Hello! My name is Kuldip, and I am from Gujarat.',
+        gujarati: 'નમસ્તે! મારું નામ કુલદીપ છે અને હું ગુજરાતથી છું.',
+        hindi: 'नमस्ते! मेरा नाम कुलदीप है और मैं गुजरात से हूँ।',
+        highlight: 'My name is',
+      },
+      {
+        english: 'I am a beginner, and I am learning English.',
+        gujarati: 'હું હજી શરૂઆત કરી રહ્યો છું અને હું અંગ્રેજી શીખી રહ્યો છું.',
+        hindi: 'मैं अभी शुरुआत कर रहा हूँ और अंग्रेज़ी सीख रहा हूँ।',
+        highlight: 'I am learning',
+      },
+      {
+        english: 'Nice to meet you! How are you today?',
+        gujarati: 'તમને મળીને આનંદ થયો! આજે તમે કેમ છો?',
+        hindi: 'आपसे मिलकर अच्छा लगा! आज आप कैसे हैं?',
+        highlight: 'Nice to meet you',
+      },
+    ],
+    jumble: {
+      prompt: {
+        gujarati: 'હું અમદાવાદથી છું અને હું અંગ્રેજી શીખી રહ્યો છું.',
+        hindi: 'मैं अहमदाबाद से हूँ और मैं अंग्रेज़ी सीख रहा हूँ।',
+        english: 'Arrange the words to introduce yourself simply.',
+      },
+      targetSentence: 'I am from Ahmedabad and learning English',
+      hint: 'Start with "I am from..."',
+    },
+    translations: [
+      {
+        prompt: {
+          gujarati: 'નમસ્તે! મારું નામ રાજ છે અને હું સુરતથી છું.',
+          hindi: 'नमस्ते! मेरा नाम राज है और मैं सूरत से हूँ।',
+          english: 'Say hello, your name is Raj, and you are from Surat.',
+        },
+        expectedMeaning: 'Hello! My name is Raj and I am from Surat.',
+        sampleAnswer: 'Hello! My name is Raj, and I am from Surat.',
+      },
+      {
+        prompt: {
+          gujarati: 'હું દરરોજ થોડું થોડું અંગ્રેજી બોલવાની પ્રેક્ટિસ કરું છું.',
+          hindi: 'मैं हर दिन थोड़ा-थोड़ा अंग्रेज़ी बोलने का अभ्यास करता हूँ।',
+          english: 'Say that you practice speaking a little English every day.',
+        },
+        expectedMeaning: 'I practice speaking a little English every day.',
+        sampleAnswer: 'I practice speaking a little English every day.',
+      },
+    ],
+    speakingPrompt: {
+      topic: 'Introduce Yourself in 3 Simple Lines',
+      question: 'Tell Sophia your name, your city, and one thing you like.',
+      gujaratiHint: 'માત્ર 3 નાના વાક્યો બોલો: તમારું નામ, તમારું શહેર અને તમને શું ગમે છે.',
+      hindiHint: 'बस 3 छोटे वाक्य बोलें: आपका नाम, शहर और आपको क्या पसंद है।',
+      targetWords: ['My name is', 'I am from', 'I like', 'Nice to meet you'],
+    },
+  },
+  {
+    id: 'day-2-simple-actions',
+    day: 2,
+    title: 'Small Action Sentences (I go, I eat, I work)',
+    level: 'Beginner',
+    durationMinutes: 15,
+    patternFormula: 'I + Action Word + Object (e.g., I drink tea. I go to work.)',
+    patternDescription: {
+      gujarati:
+        'લાંબા વાક્યોની ચિંતા ન કરો! રોજિંદા નાના વાક્યો માત્ર 3-4 શબ્દોથી બને છે: "I + ક્રિયાપદ + વસ્તુ". જેમ કે: I drink water, I go home, I like tea.',
+      hindi:
+        'लंबे वाक्यों की चिंता न करें! रोज़ के छोटे वाक्य सिर्फ़ 3-4 शब्दों से बनते हैं: "I + क्रिया + वस्तु" (जैसे I drink water, I go home).',
+      english:
+        'Build confidence fast by speaking short 3-4 word action sentences for things you do every day.',
+    },
+    examples: [
+      {
+        english: 'I wake up early and drink hot tea.',
+        gujarati: 'હું વહેલો ઉઠું છું અને ગરમ ચા પીઉં છું.',
+        hindi: 'मैं जल्दी उठता हूँ और गरम चाय पीता हूँ।',
+        highlight: 'drink hot tea',
+      },
+      {
+        english: 'I go to the market in the evening.',
+        gujarati: 'હું સાંજે બજારમાં જાઉં છું.',
+        hindi: 'मैं शाम को बाज़ार जाता हूँ।',
+        highlight: 'go to the market',
+      },
+      {
+        english: 'I do not know this word, please help me.',
+        gujarati: 'મને આ શબ્દ નથી આવડતો, કૃપા કરીને મદદ કરો.',
+        hindi: 'मुझे यह शब्द नहीं आता, कृपया मेरी मदद करें।',
+        highlight: 'do not know',
+      },
+    ],
+    jumble: {
+      prompt: {
+        gujarati: 'હું સવારે મારા કામ પર જાઉં છું.',
+        hindi: 'मैं सुबह अपने काम पर जाता हूँ।',
+        english: 'Arrange the words to say you go to work in the morning.',
+      },
+      targetSentence: 'I go to work in the morning',
+      hint: 'Start with "I go to..."',
+    },
+    translations: [
+      {
+        prompt: {
+          gujarati: 'હું સાંજે મારા મિત્રોને મળું છું.',
+          hindi: 'मैं शाम को अपने दोस्तों से मिलता हूँ।',
+          english: 'Say that you meet your friends in the evening.',
+        },
+        expectedMeaning: 'I meet my friends in the evening.',
+        sampleAnswer: 'I meet my friends in the evening.',
+      },
+      {
+        prompt: {
+          gujarati: 'મને આ ગીત ખૂબ ગમે છે.',
+          hindi: 'मुझे यह गाना बहुत पसंद है।',
+          english: 'Say that you like this song very much.',
+        },
+        expectedMeaning: 'I like this song very much.',
+        sampleAnswer: 'I really like this song.',
+      },
+    ],
+    speakingPrompt: {
+      topic: '3 Things You Do Today',
+      question: 'Tell Sophia 3 simple things you do today using short sentences.',
+      gujaratiHint: 'આજે તમે જે કરો છો તેમાંથી 3 નાની વાતો સરળ અંગ્રેજીમાં કહો (જેમ કે "I eat...", "I work...").',
+      hindiHint: 'आज आप जो करते हैं उनमें से 3 छोटी बातें आसान अंग्रेज़ी में बोलें।',
+      targetWords: ['I wake up', 'I eat', 'I go', 'I like'],
+    },
+  },
+  {
+    id: 'day-3-asking-questions',
+    day: 3,
+    title: 'Asking Simple Questions (What, Where, How)',
+    level: 'Beginner',
+    durationMinutes: 15,
+    patternFormula: 'What / Where / How + is / do you / can I ...?',
+    patternDescription: {
+      gujarati:
+        'સામેવાળાને પ્રશ્ન પૂછવો ખૂબ જ સહેલો છે: "What" (શું), "Where" (ક્યાં), "When" (ક્યારે), "How much" (કેટલું), અને "Can you" (શું તમે કરી શકો?).',
+      hindi:
+        'सवाल पूछना बहुत आसान है: "What" (क्या), "Where" (कहाँ), "When" (कब), "How much" (कितना), और "Can you" (क्या आप कर सकते हैं?).',
+      english:
+        'Master the five everyday question starters—What, Where, When, How much, and Can you—to handle real situations independently.',
+    },
+    examples: [
+      {
+        english: 'Excuse me, where is the railway station?',
+        gujarati: 'માફ કરશો, રેલવે સ્ટેશન ક્યાં છે?',
+        hindi: 'माफ़ कीजिए, रेलवे स्टेशन कहाँ है?',
+        highlight: 'where is',
+      },
+      {
+        english: 'What does this English word mean?',
+        gujarati: 'આ અંગ્રેજી શબ્દનો અર્થ શું થાય છે?',
+        hindi: 'इस अंग्रेज़ी शब्द का मतलब क्या है?',
+        highlight: 'What does',
+      },
+      {
+        english: 'How much does this shirt cost?',
+        gujarati: 'આ શર્ટની કિંમત કેટલી છે?',
+        hindi: 'इस शर्ट की कीमत कितनी है?',
+        highlight: 'How much',
+      },
+    ],
+    jumble: {
+      prompt: {
+        gujarati: 'તમે ક્યાં રહો છો?',
+        hindi: 'आप कहाँ रहते हैं?',
+        english: 'Ask someone where they live.',
+      },
+      targetSentence: 'Where do you live right now',
+      hint: 'Start with "Where do you..."',
+    },
+    translations: [
+      {
+        prompt: {
+          gujarati: 'તમારું નામ શું છે?',
+          hindi: 'आपका नाम क्या है?',
+          english: 'Ask someone what their name is.',
+        },
+        expectedMeaning: 'What is your name?',
+        sampleAnswer: 'What is your name?',
+      },
+      {
+        prompt: {
+          gujarati: 'શું તમે ધીમે બોલી શકો છો?',
+          hindi: 'क्या आप धीरे बोल सकते हैं?',
+          english: 'Ask someone politely if they can speak slowly.',
+        },
+        expectedMeaning: 'Can you speak slowly, please?',
+        sampleAnswer: 'Can you please speak slowly?',
+      },
+    ],
+    speakingPrompt: {
+      topic: 'Asking Questions Politely',
+      question: 'Imagine you are visiting a new city. Ask Sophia 2 simple questions about food or directions.',
+      gujaratiHint: 'ધારો કે તમે નવા શહેરમાં છો—રસ્તો કે જમવાનું પૂછવા 2 સરળ પ્રશ્નો અંગ્રેજીમાં પૂછો.',
+      hindiHint: 'मान लीजिए आप नए शहर में हैं—रास्ता या खाने के बारे में 2 आसान सवाल पूछें।',
+      targetWords: ['Excuse me', 'Where is', 'How much', 'Can you'],
+    },
+  },
+  {
+    id: 'day-4-shopping-everyday',
+    day: 4,
+    title: 'Shopping, Time & Daily Needs',
+    level: 'Beginner',
+    durationMinutes: 20,
+    patternFormula: 'I need ... / Do you have ...? / It is ... o’clock.',
+    patternDescription: {
+      gujarati:
+        'દુકાને ખરીદી કરતી વખતે કે જરૂરિયાત જણાવતી વખતે "I need..." (મને જોઈએ છે) અને "Do you have..." (શું તમારી પાસે છે?) સૌથી વધુ વપરાય છે.',
+      hindi:
+        'दुकान पर या ज़रूरत बताते समय "I need..." (मुझे चाहिए) और "Do you have..." (क्या आपके पास है?) सबसे ज़्यादा काम आते हैं।',
+      english:
+        'Use "I need...", "I want...", and "Do you have...?" to buy groceries, order food, and tell time smoothly.',
+    },
+    examples: [
+      {
+        english: 'Do you have fresh milk and bread today?',
+        gujarati: 'શું આજે તમારી પાસે તાજું દૂધ અને બ્રેડ છે?',
+        hindi: 'क्या आज आपके पास ताज़ा दूध और ब्रेड है?',
+        highlight: 'Do you have',
+      },
+      {
+        english: 'I need a medicine for my headache.',
+        gujarati: 'મને માથાના દુખાવાની દવા જોઈએ છે.',
+        hindi: 'मुझे सिरदर्द की दवाई चाहिए।',
+        highlight: 'I need',
+      },
+      {
+        english: 'What time does the shop open tomorrow?',
+        gujarati: 'આવતીકાલે દુકાન કેટલા વાગ્યે ખુલશે?',
+        hindi: 'कल दुकान कितने बजे खुलेगी?',
+        highlight: 'What time',
+      },
+    ],
+    jumble: {
+      prompt: {
+        gujarati: 'મને એક ગ્લાસ ઠંડુ પાણી જોઈએ છે.',
+        hindi: 'मुझे एक गिलास ठंडा पानी चाहिए।',
+        english: 'Arrange the words to ask for a glass of cold water.',
+      },
+      targetSentence: 'I need a glass of cold water',
+      hint: 'Start with "I need..."',
+    },
+    translations: [
+      {
+        prompt: {
+          gujarati: 'અત્યારે કેટલા વાગ્યા છે?',
+          hindi: 'अभी कितने बजे हैं?',
+          english: 'Ask what time it is right now.',
+        },
+        expectedMeaning: 'What time is it right now?',
+        sampleAnswer: 'What time is it now?',
+      },
+      {
+        prompt: {
+          gujarati: 'શું હું ઓનલાઈન પેમેન્ટ કરી શકું છું?',
+          hindi: 'क्या मैं ऑनलाइन पेमेंट कर सकता हूँ?',
+          english: 'Ask if you can pay online.',
+        },
+        expectedMeaning: 'Can I pay online?',
+        sampleAnswer: 'Can I pay online?',
+      },
+    ],
+    speakingPrompt: {
+      topic: 'At a Local Shop',
+      question: 'Pretend you are at a medical store or grocery shop. Ask for 2 items and ask the total price.',
+      gujaratiHint: 'દુકાન પર જઈને 2 વસ્તુ માંગો અને કુલ કેટલા પૈસા થયા તે પૂછો.',
+      hindiHint: 'दुकान पर जाकर 2 चीज़ें मांगें और कुल कीमत पूछें।',
+      targetWords: ['Do you have', 'I need', 'How much', 'online'],
+    },
+  },
+  {
+    id: 'day-5-daily-routine',
+    day: 5,
     title: 'Talking About Daily Habits & Work',
     level: 'Beginner',
     durationMinutes: 20,
@@ -122,8 +410,8 @@ export const LESSONS: LessonData[] = [
     },
   },
   {
-    id: 'day-2-polite-requests',
-    day: 2,
+    id: 'day-6-polite-requests',
+    day: 6,
     title: 'Polite Requests & Asking for Help',
     level: 'Beginner',
     durationMinutes: 20,
@@ -194,8 +482,8 @@ export const LESSONS: LessonData[] = [
     },
   },
   {
-    id: 'day-3-past-experiences',
-    day: 3,
+    id: 'day-7-past-experiences',
+    day: 7,
     title: 'Sharing Past Stories & Weekend Plans',
     level: 'Intermediate',
     durationMinutes: 20,
@@ -266,8 +554,152 @@ export const LESSONS: LessonData[] = [
     },
   },
   {
-    id: 'day-4-opinions-meetings',
-    day: 4,
+    id: 'day-8-future-plans',
+    day: 8,
+    title: 'Talking About Future Plans & Goals',
+    level: 'Intermediate',
+    durationMinutes: 20,
+    patternFormula: 'I am going to + Base Verb / Next week, I will ...',
+    patternDescription: {
+      gujarati:
+        'ભવિષ્યના પ્લાન કે ઈરાદા કહેવા માટે "I am going to..." (નક્કી કરેલો પ્લાન) અથવા "I will..." (હમણાં નક્કી કરેલું કામ) વાપરો.',
+      hindi:
+        'भविष्य के प्लान बताने के लिए "I am going to..." (पक्का प्लान) या "I will..." (तुरंत लिया गया फ़ैसला) का उपयोग करें।',
+      english:
+        'Use "going to" for planned future actions and "will" for quick decisions or promises.',
+    },
+    examples: [
+      {
+        english: 'I am going to practice English for 15 minutes tonight.',
+        gujarati: 'આજે રાત્રે હું 15 મિનિટ અંગ્રેજીની પ્રેક્ટિસ કરવાનો છું.',
+        hindi: 'आज रात मैं 15 मिनट अंग्रेज़ी का अभ्यास करने वाला हूँ।',
+        highlight: 'am going to practice',
+      },
+      {
+        english: 'Next month, we will visit our family in Vadodara.',
+        gujarati: 'આવતા મહિને અમે વડોદરામાં અમારા પરિવારને મળવા જઈશું.',
+        hindi: 'अगले महीने हम वडोदरा में अपने परिवार से मिलने जाएँगे।',
+        highlight: 'will visit',
+      },
+      {
+        english: 'Don’t worry, I will send you the details soon.',
+        gujarati: 'ચિંતા ન કરો, હું તમને જલ્દી વિગતો મોકલી દઈશ.',
+        hindi: 'चिंता न करें, मैं आपको जल्द ही जानकारी भेज दूँगा।',
+        highlight: 'will send',
+      },
+    ],
+    jumble: {
+      prompt: {
+        gujarati: 'આવતા મહિને હું એક નવી સ્કિલ શીખવાનો છું.',
+        hindi: 'अगले महीने मैं एक नई स्किल सीखने वाला हूँ।',
+        english: 'Talk about learning a new skill next month.',
+      },
+      targetSentence: 'I am going to learn a new skill',
+      hint: 'Start with "I am going to..."',
+    },
+    translations: [
+      {
+        prompt: {
+          gujarati: 'હું આવતીકાલે સવારે વહેલો ઉઠીશ.',
+          hindi: 'मैं कल सुबह जल्दी उठूँगा।',
+          english: 'Say that you will wake up early tomorrow morning.',
+        },
+        expectedMeaning: 'I will wake up early tomorrow morning.',
+        sampleAnswer: 'I will wake up early tomorrow morning.',
+      },
+      {
+        prompt: {
+          gujarati: 'આ વિકેન્ડમાં અમે એક મૂવી જોવા જવાના છીએ.',
+          hindi: 'इस वीकेंड हम एक फ़िल्म देखने जाने वाले हैं।',
+          english: 'Use "going to" to say you plan to watch a movie this weekend.',
+        },
+        expectedMeaning: 'We are going to watch a movie this weekend.',
+        sampleAnswer: 'We are going to watch a movie this weekend.',
+      },
+    ],
+    speakingPrompt: {
+      topic: 'Your Next 6 Months Goal',
+      question: 'What are 2 things you plan to achieve or learn in the next few months?',
+      gujaratiHint: 'આવનારા મહિનાઓમાં તમે શું કરવા માંગો છો તે "I am going to..." અને "I will..." થી બોલો.',
+      hindiHint: 'आने वाले महीनों में आप क्या करने वाले हैं, "I am going to..." और "I will..." से बोलें।',
+      targetWords: ['going to', 'will', 'next month', 'improve'],
+    },
+  },
+  {
+    id: 'day-9-reasons-feelings',
+    day: 9,
+    title: 'Giving Reasons & Natural Conversations',
+    level: 'Intermediate',
+    durationMinutes: 20,
+    patternFormula: 'Sentence + because + Reason / Actually, I feel ...',
+    patternDescription: {
+      gujarati:
+        'વાતચીતને લાંબી અને રસપ્રદ બનાવવા માટે માત્ર "Yes/No" કહેવાને બદલે "because" (કારણ કે), "so" (તેથી), અને "actually" (ખરેખર) જોડીને કારણ સમજાવો.',
+      hindi:
+        'बातचीत को स्वाभाविक बनाने के लिए सिर्फ़ "Yes/No" बोलने के बजाय "because" (क्योंकि), "so" (इसलिए) और "actually" जोड़ें।',
+      english:
+        'Upgrade short answers into natural conversations by connecting ideas with "because", "so", and "actually".',
+    },
+    examples: [
+      {
+        english: 'I love morning walks because the air feels fresh.',
+        gujarati: 'મને સવારની વોક ગમે છે કારણ કે હવા તાજી લાગે છે.',
+        hindi: 'मुझे सुबह की सैर पसंद है क्योंकि हवा ताज़ी लगती है।',
+        highlight: 'because',
+      },
+      {
+        english: 'It was raining heavily, so I took an auto.',
+        gujarati: 'ભારે વરસાદ પડી રહ્યો હતો, તેથી મેં રિક્ષા કરી.',
+        hindi: 'तेज़ बारिश हो रही थी, इसलिए मैंने ऑटो लिया।',
+        highlight: 'so',
+      },
+      {
+        english: 'Actually, I felt nervous at first, but now I feel better.',
+        gujarati: 'ખરેખર, શરૂઆતમાં મને ગભરાટ થયો, પણ હવે સારું લાગે છે.',
+        hindi: 'दरअसल, शुरू में मुझे घबराहट हुई, लेकिन अब बेहतर लग रहा है।',
+        highlight: 'Actually',
+      },
+    ],
+    jumble: {
+      prompt: {
+        gujarati: 'હું અંગ્રેજી શીખું છું કારણ કે મને વધુ સારી નોકરી જોઈએ છે.',
+        hindi: 'मैं अंग्रेज़ी सीखता हूँ क्योंकि मुझे बेहतर नौकरी चाहिए।',
+        english: 'Connect learning English with the reason using "because".',
+      },
+      targetSentence: 'I learn English because I want a better job',
+      hint: 'Use "because" in the middle.',
+    },
+    translations: [
+      {
+        prompt: {
+          gujarati: 'હું આજે થાકી ગયો છું કારણ કે આજે ઘણું કામ હતું.',
+          hindi: 'मैं आज थक गया हूँ क्योंकि आज बहुत काम था।',
+          english: 'Say you are tired today because there was a lot of work.',
+        },
+        expectedMeaning: 'I am tired today because there was a lot of work.',
+        sampleAnswer: 'I am tired today because I had a lot of work.',
+      },
+      {
+        prompt: {
+          gujarati: 'રસ્તામાં ટ્રાફિક હતો, તેથી હું થોડો મોડો પડ્યો.',
+          hindi: 'रास्ते में ट्रैफ़िक था, इसलिए मैं थोड़ा लेट हो गया।',
+          english: 'Use "so" to say there was traffic, so you arrived a bit late.',
+        },
+        expectedMeaning: 'There was traffic on the road, so I am a little late.',
+        sampleAnswer: 'There was heavy traffic, so I arrived a little late.',
+      },
+    ],
+    speakingPrompt: {
+      topic: 'Why Are You Learning English?',
+      question: 'Explain why speaking English matters to you and how it will help your life or career.',
+      gujaratiHint: '"because" અને "so" વાપરીને કહો કે તમે અંગ્રેજી કેમ શીખી રહ્યા છો.',
+      hindiHint: '"because" और "so" का उपयोग करके बताएं कि आप अंग्रेज़ी क्यों सीख रहे हैं।',
+      targetWords: ['because', 'so', 'actually', 'confident'],
+    },
+  },
+  {
+    id: 'day-10-opinions-meetings',
+    day: 10,
     title: 'Giving Confident Opinions in Meetings',
     level: 'Workplace Pro',
     durationMinutes: 20,

@@ -245,7 +245,7 @@ export function FluencyStudio({
         <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              20-Minute Daily Lessons
+              Basic to Advance Daily Path
             </h2>
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
               {completedIds.length}/{lessons.length} Completed
@@ -255,6 +255,8 @@ export function FluencyStudio({
             {lessons.map((l) => {
               const isSelected = l.id === activeLesson.id;
               const isDone = completedIds.includes(l.id);
+              const levelBadge =
+                l.level === 'Beginner' ? 'Basic' : l.level === 'Intermediate' ? 'Inter' : 'Advance';
               return (
                 <button
                   key={l.id}
@@ -265,13 +267,18 @@ export function FluencyStudio({
                       : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
-                  <div className="flex items-center gap-2 text-xs font-semibold">
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                     <span>Day {l.day}</span>
-                    {isDone && (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                    )}
+                    <div className="flex items-center gap-1">
+                      <span className="rounded bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                        {levelBadge}
+                      </span>
+                      {isDone && (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                      )}
+                    </div>
                   </div>
-                  <div className="mt-0.5 max-w-[170px] truncate text-xs font-medium">{l.title}</div>
+                  <div className="mt-0.5 max-w-[175px] truncate text-xs font-medium">{l.title}</div>
                 </button>
               );
             })}
@@ -293,7 +300,7 @@ export function FluencyStudio({
             <input
               value={customTopic}
               onChange={(e) => setCustomTopic(e.target.value)}
-              placeholder="e.g., Salary discussion, Bank visit"
+              placeholder="e.g., Doctor visit, Market, Interview"
               className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
             <button
@@ -303,6 +310,20 @@ export function FluencyStudio({
             >
               {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Build'}
             </button>
+          </div>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {['Self Intro', 'Doctor Visit', 'Shopping', 'Phone Call', 'Job Interview'].map(
+              (chip) => (
+                <button
+                  key={chip}
+                  type="button"
+                  onClick={() => setCustomTopic(chip)}
+                  className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 hover:border-indigo-300 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-indigo-500"
+                >
+                  {chip}
+                </button>
+              ),
+            )}
           </div>
         </form>
       </div>

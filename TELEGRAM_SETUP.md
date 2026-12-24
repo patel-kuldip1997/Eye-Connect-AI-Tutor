@@ -43,6 +43,10 @@ Open your bot in Telegram, tap **Start**, and send any text or voice note in Eng
 
 ### Telegram Commands
 - `/start` — Welcome message & quick guide
+- `/roadmap` — Full 10-Day Basic-to-Advance English Speaking path
+- `/lesson` (or `/lesson_1` .. `/lesson_10`) — Start a small daily topic lesson
+- `/next` — Move to the next day’s topic
+- `/topic <name>` — Practice any specific topic (e.g. `/topic doctor`, `/topic job interview`)
 - `/help` — Show commands & current settings
 - `/gujarati`, `/hindi`, `/english` — Switch helper language
 - `/beginner`, `/intermediate`, `/pro` — Switch English level
